@@ -6,9 +6,9 @@
 |:--|:--|
 | Módulo | Ventas (POS, pedidos de mostrador, cuenta corriente, anulaciones) |
 | Código | VENTAS |
-| Versión | v0.1 |
+| Versión | v0.2 |
 | Estado | Borrador (backfill: el módulo existe y opera; este REQ formaliza lo vigente) |
-| Fecha | 2026-09-22 |
+| Fecha | 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
 | Fuentes | Código y planes ejecutados (counter-orders 2026-09, monorol+descuentos+crédito 2026-09-09, vendor role 2026-09-06/07, BI drill-downs 2026-09-22), AGENTS.md |
 | Implementación | ✅ Operativa (BE/FE en producción dev; ver trazabilidad §11) |
 
@@ -91,6 +91,9 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RF-VEN-010 | Historial de ventas con filtros server-side (fecha, usuario, sucursal, estado) y paginación real | ✅ Operativa |
 | RF-VEN-011 | Imprimir ticket desde el navegador (render FE, contrato renderTicket) | ✅ Operativa |
 | RF-VEN-012 | Emitir comprobante electrónico SIFEN por venta | ⏳ Pendiente (certificado del cliente) |
+| RF-VEN-013 | Vender a crédito con cuotas: el % de interés (recargo total) se define por tabla según la cantidad de cuotas; el interés suma al total de la venta | ✅ Operativa |
+| RF-VEN-014 | Ver el plan de cuotas de una venta (número, vencimiento, monto, estado) con el estado de cada cuota derivado FIFO del saldo pagado | ✅ Operativa |
+| RF-VEN-015 | Configurar los planes de cuotas (cantidad → % recargo) vía settings sin deploy | ✅ Operativa |
 
 ## 7. Requerimientos no funcionales (RNF-…)
 
@@ -112,6 +115,9 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RN-VEN-004 | El vendedor no ve costos ni márgenes, en ninguna pantalla ni endpoint | Protección del dato comercial sensible |
 | RN-VEN-005 | Las ventas son por sucursal: se atienden, anulan y reportan en su sucursal | Multi-sucursal nativo; reportes por local |
 | RN-VEN-006 | La venta no se borra nunca: se anula (estado) | Trazabilidad contable y fiscal |
+| RN-VEN-007 | El interés lo calcula el backend desde la tabla configurada; el FE solo previsualiza con la misma fórmula y envía SOLO la cantidad de cuotas | El recargo es un parámetro comercial: no se admite tasa forjada desde el cliente |
+| RN-VEN-008 | El total de la venta incluye el interés (quedan columnas propias `interest_rate`/`interest_amount` para descontarlo en reportes); el vencimiento de la venta es el de la primera cuota descubierta | Toda la maquinaria de saldos/estados/CxC/FIFO existente opera sin cambios y el aging queda veraz |
+| RN-VEN-009 | El schedule de cuotas es inmutable: el estado de cada cuota se deriva por lectura (cobertura FIFO del `paid_amount`); el plan solo aplica a una venta nueva PENDING sin pagos | Sin write-paths de pago que tocar; una venta no cambia de plan a mitad de camino |
 
 ## 9. Preguntas frecuentes
 
@@ -128,6 +134,12 @@ El primero gana; el segundo recibe "ya reclamado" (409) sin romper nada.
 **¿El vendedor puede dar descuentos?**
 Según su política de rol (tope configurado); encima del tope, solo un administrador.
 
+**¿Cómo funciona la venta en cuotas?**
+Se elige el plan en el último paso del wizard (p. ej. 6 cuotas +10%). El interés
+suma al total (quedan columnas propias para descontarlo en reportes) y cada cuota
+vence mes a mes. Los cobros se aplican primero a la cuota más vieja; el vencimiento
+de la venta avanza a la primera cuota impaga, así el aging muestra la verdad.
+
 ## 10. Glosario
 
 | Término | Explicación en una línea |
@@ -137,6 +149,8 @@ Según su política de rol (tope configurado); encima del tope, solo un administ
 | TTL | Tiempo de vida: cuánto dura algo antes de vencer (72 h para pedidos) |
 | FIFO | Primero entra, primero sale: se paga primero la deuda más vieja |
 | Cuenta corriente | Vender hoy y cobrar después, con vencimientos y saldo |
+| Cuota (installment) | Cada pago mensual de una venta financiada; vence mes a mes desde la venta |
+| Recargo total por tabla | Modelo de interés: cada plan de N cuotas tiene un % fijo sobre el total de productos |
 | Anulación | Dejar una venta sin efecto (sin borrarla), con aprobación y auditoría |
 | Scoping | Cada usuario ve solo los datos de su sucursal |
 | SKU de variante | El código de la versión concreta del producto (talle/color); escanearlo elige esa variante |
@@ -150,9 +164,11 @@ Según su política de rol (tope configurado); encima del tope, solo un administ
 | Dominio FE | `src/domain/sale/calculations/`, `src/domain/purchase/pricing/`; features `src/features/sales/`, `src/features/transfers/` |
 | Tests | Suite FE 1104/1104 (2026-09-22); E2E counter-orders como gate de SQL real |
 | REQ relacionados | REQ_BIPACK (BI sobre ventas) · REQ_DEPLOY (ventas por sucursal en la red de la instalación) |
+| Crédito con cuotas (v0.2) | Migración `20261106204859_sale_credit_installments`; BE `apply_sale_credit_plan` + `GET /sale/credit-plans`; FE dominio `creditPlan.ts`, modo crédito en CollectionStep, schedule en /cobros-ventas/:id; test integración `sale_credit_installments_test.go` |
 
 ## 12. Historia de cambios
 
 | Versión | Fecha | Cambio | Autor |
 |:--|:--|:--|:--|
 | v0.1 | 2026-09-22 | Borrador inicial de backfill (módulo existente): formaliza POS, pedidos de mostrador, crédito FIFO y anulaciones | renpereiradx + agente |
+| v0.2 | 2026-11-06 | Ventas a crédito con cuotas: RF-VEN-013..015 + RN-VEN-007..009 (recargo total por tabla configurable, schedule inmutable con estado FIFO derivado) | renpereiradx + agente |
