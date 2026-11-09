@@ -6,11 +6,11 @@
 |:------|:------|
 | Módulo | Catálogo de paquetes / ediciones del producto |
 | Código | GUIDE-PAQUETES |
-| Versión | v1.1 |
+| Versión | v1.2 |
 | Estado | Vigente |
-| Fecha | 2026-10-15 |
+| Fecha | 2026-11-09 |
 | Audiencia | Comercial, soporte y clientes |
-| Requerimiento | [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (v2.2 — RN-07/08/09/10) |
+| Requerimiento | [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (v2.6 — auditoría en Core, RN-13) |
 
 ---
 
@@ -20,8 +20,8 @@
 |:--|:--|:--|:--|
 | **Qué es** | El sistema completo, gratis, para conocerlo antes de pagar | La compra estándar: todo el ERP operativo | La compra completa: ERP + inteligencia de negocios |
 | **Duración** | **30 días** desde la primera instalación | **Perpetua** (no vence nunca) | **Perpetua** (no vence nunca) |
-| **Módulos ERP** (ventas, compras, inventario, producción, fiscal/SIFEN, caja, clientes, proveedores) | ✔ Todos | ✔ Todos | ✔ Todos |
-| **Módulo BI** (dashboards, analíticas de ventas/compras/inventario, rentabilidad, pronósticos, auditoría) | ✔ Todos durante la evaluación | ✘ No incluido | ✔ Todos |
+| **Módulos ERP** (ventas, compras, inventario, producción, fiscal/SIFEN, caja, clientes, proveedores, auditoría) | ✔ Todos | ✔ Todos | ✔ Todos |
+| **Módulo BI** (dashboards, analíticas de ventas/compras/inventario, rentabilidad, pronósticos) | ✔ Todos durante la evaluación | ✘ No incluido | ✔ Todos |
 | **Sucursales activas** | **1 (la principal)** | 1 incluida; cada adicional se paga | 1 incluida; cada adicional se paga |
 | **Terminales POS por sucursal** | Sin límite | **1 terminal activa por sucursal** | Sin límite |
 | **Precio** | Gratis | Ver comercial | Ver comercial |
@@ -73,8 +73,8 @@
 ### 3.3 ERP Core + BI Premium
 
 - La compra completa: todo lo del Core **más** el paquete de inteligencia de
-  negocios (dashboards, analíticas relacionales, rentabilidad, pronósticos,
-  auditoría) y **terminales sin límite** en todas las sucursales.
+  negocios (dashboards, analíticas relacionales, rentabilidad, pronósticos)
+  y **terminales sin límite** en todas las sucursales.
 - **Sucursales:** igual que Core — incluye **1 activa** y cada adicional se
   paga (la cuota de sucursales y el pack BI se compran por separado).
 - También perpetuo: se paga una vez.
