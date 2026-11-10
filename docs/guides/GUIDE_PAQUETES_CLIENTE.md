@@ -6,11 +6,11 @@
 |:------|:------|
 | Módulo | Catálogo de paquetes / ediciones del producto |
 | Código | GUIDE-PAQUETES |
-| Versión | v1.2 |
+| Versión | v1.3 |
 | Estado | Vigente |
-| Fecha | 2026-11-09 |
+| Fecha | 2026-11-10 |
 | Audiencia | Comercial, soporte y clientes |
-| Requerimiento | [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (v2.6 — auditoría en Core, RN-13) |
+| Requerimiento | [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (v2.7 — notificaciones en el pack, RN-14) |
 
 ---
 
@@ -21,7 +21,7 @@
 | **Qué es** | El sistema completo, gratis, para conocerlo antes de pagar | La compra estándar: todo el ERP operativo | La compra completa: ERP + inteligencia de negocios |
 | **Duración** | **30 días** desde la primera instalación | **Perpetua** (no vence nunca) | **Perpetua** (no vence nunca) |
 | **Módulos ERP** (ventas, compras, inventario, producción, fiscal/SIFEN, caja, clientes, proveedores, auditoría) | ✔ Todos | ✔ Todos | ✔ Todos |
-| **Módulo BI** (dashboards, analíticas de ventas/compras/inventario, rentabilidad, pronósticos) | ✔ Todos durante la evaluación | ✘ No incluido | ✔ Todos |
+| **Módulo BI** (dashboards, analíticas de ventas/compras/inventario, rentabilidad, pronósticos, **centro de notificaciones**) | ✔ Todos durante la evaluación | ✘ No incluido | ✔ Todos |
 | **Sucursales activas** | **1 (la principal)** | 1 incluida; cada adicional se paga | 1 incluida; cada adicional se paga |
 | **Terminales POS por sucursal** | Sin límite | **1 terminal activa por sucursal** | Sin límite |
 | **Precio** | Gratis | Ver comercial | Ver comercial |
@@ -124,6 +124,7 @@ aplicarlo.
 
 ## 6. Historia de cambios
 
+| v1.3 | 2026-11-10 | **Centro de notificaciones en el pack (REQ_BIPACK v2.7, RN-14):** la campana del header (stock, cobros vencidos, presupuestos por vencer, cajas abiertas de días previos, tipos de cambio del día sin registrar) pasa a ser parte de Core + BI Premium — es supervisión gerencial. En Core la campana no aparece. Dentro de una instalación con pack, todos los roles la ven (sin restricción por rol) | renpereiradx + agente |
 | v1.2 | 2026-10-30 | **Cuota de sucursales (REQ_BIPACK v2.5, RN-12):** toda instalación opera 1 sucursal activa; cada adicional se paga y se habilita con licencia re-emitida cargada desde la web. Core multi-sucursal sin BI. Evaluación = 1 sucursal (cierra la fuga del trial) | renpereiradx + agente |
 
 | Versión | Fecha | Cambio | Autor |

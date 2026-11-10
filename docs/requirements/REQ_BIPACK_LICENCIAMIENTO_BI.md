@@ -6,9 +6,9 @@
 |:------|:------|
 | Módulo | Licenciamiento de módulos — pack "BI Premium" |
 | Código | BIPACK |
-| Versión del documento | v2.6 |
-| Estado | Implementado (F0-F6, 2026-09-21) · v1.1 estadísticas relacionales (2026-09-22) · v2.0 modelo de evaluación y rescate (2026-09-28) · v2.1 correcciones de auditoría (2026-09-29) · v2.2 límite de terminales sin pack (RN-10) · v2.3 evaluación acortada a 30 días (2026-10-07) · v2.4 analítica de compras agregada (PLAN_ANALITICA_COMPRAS, 2026-10-22) · v2.5 cuota de sucursales por licencia (Implementado 2026-10-30: BE 9d23dec, FE 71c1507 — ver RF-036/RN-12) · **v2.6 auditoría pasa a Core (Implementado 2026-11-09: BE 725e3e1, FE c303eae1 — ver RN-13)** — trazabilidad en las tablas RF/RN |
-| Fecha | 2026-11-09 (v2.6) |
+| Versión del documento | v2.7 |
+| Estado | Implementado (F0-F6, 2026-09-21) · v1.1 estadísticas relacionales (2026-09-22) · v2.0 modelo de evaluación y rescate (2026-09-28) · v2.1 correcciones de auditoría (2026-09-29) · v2.2 límite de terminales sin pack (RN-10) · v2.3 evaluación acortada a 30 días (2026-10-07) · v2.4 analítica de compras agregada (PLAN_ANALITICA_COMPRAS, 2026-10-22) · v2.5 cuota de sucursales por licencia (Implementado 2026-10-30: BE 9d23dec, FE 71c1507 — ver RF-036/RN-12) · v2.6 auditoría pasa a Core (Implementado 2026-11-09: BE 725e3e1, FE c303eae1 — ver RN-13) · **v2.7 centro de notificaciones entra al pack (Implementado 2026-11-10: BE d215e89, FE e27507e2 — ver RN-14)** — trazabilidad en las tablas RF/RN |
+| Fecha | 2026-11-10 (v2.7) |
 | Fuentes | [conductor/PLAN_BI_PACK_PREMIUM.md](../conductor/PLAN_BI_PACK_PREMIUM.md) (plan + decisiones ADR 1-7) · [guides/RUNBOOK_LICENCIAS.md](../guides/RUNBOOK_LICENCIAS.md) (operación) |
 | Implementación | Backend `9dd9942` + `146172c` · v2.0: `441046e` · Frontend `b3ab4eb` + `26178ff` · v2.0: `91b41de` · Wrapper `809b549` + v2.0 `d95489b` · v2.1 (auditoría): correcciones del 2026-09-29 |
 | Audiencia | Dirección, comerciales, soporte, ingeniería |
@@ -21,7 +21,7 @@ El ERP System se vende en **dos ediciones**: **ERP Core** (todo el sistema de ge
 ventas, compras, inventario, caja, pedidos, facturación electrónica SIFEN, usuarios,
 auditoría) y **ERP Core + BI Premium**, que agrega el módulo completo de **Inteligencia
 de Negocios** (dashboards, reportes financieros, analíticas de ventas e inventario,
-pronósticos y rentabilidad).
+pronósticos, rentabilidad y —desde v2.7— el centro de notificaciones).
 
 La diferencia entre ambas la define un **archivo de licencia**: un pequeño archivo que se
 instala en el servidor del cliente y que **solo el proveedor puede generar**, porque va
@@ -50,10 +50,15 @@ aparece en caliente, al segundo.
 | Estadísticas relacionales producto↔cliente↔proveedor (v1.1) | ❌ | ✅ |
 | Pronósticos (ventas, inventario, demanda) | ❌ | ✅ |
 | Cuentas por cobrar y por pagar analíticas | ❌ | ✅ |
+| Centro de notificaciones (campana: stock, cobros vencidos, presupuestos, cajas abiertas, tipos de cambio — v2.7) | ❌ | ✅ |
 
 > Nota (v2.6): el módulo de Auditoría pasó a Core (RN-BIPACK-13) — saber quién hizo qué
 > es operación diaria, no un extra analítico. Los dashboards fiscales de SIFEN **tampoco**
 > son del pack, por el mismo criterio (ver RN-01, RN-02 y RN-13).
+>
+> Nota (v2.7): el centro de notificaciones (campana del header) **entra** al pack
+> (RN-BIPACK-14) — es supervisión gerencial sobre los mismos indicadores del BI
+> (stock, cobranzas, presupuestos, caja, tipos de cambio).
 
 ### 3.2 La licencia es como un candado con llave única
 
@@ -214,7 +219,7 @@ Complementos del modelo de estados:
 
 | ID | Regla | Motivo | Estado |
 |:---|:------|:-------|:-------|
-| RN-BIPACK-01 | El pack BI incluye toda la superficie analítica: dashboards, receivables/payables, reportes financieros, analíticas de ventas/inventario, rentabilidad, pronósticos y (desde v1.1) analíticas relacionales producto↔cliente↔proveedor. La auditoría salió del pack en v2.6 (→ RN-BIPACK-13). | El valor vendido es "todo el BI"; venderlo por piezas multiplica la complejidad comercial y de soporte. | Vigente (enmendada v2.6) |
+| RN-BIPACK-01 | El pack BI incluye toda la superficie analítica: dashboards, receivables/payables, reportes financieros, analíticas de ventas/inventario, rentabilidad, pronósticos, (desde v1.1) analíticas relacionales producto↔cliente↔proveedor y (desde v2.7) el centro de notificaciones. La auditoría salió del pack en v2.6 (→ RN-BIPACK-13). | El valor vendido es "todo el BI"; venderlo por piezas multiplica la complejidad comercial y de soporte. | Vigente (enmendada v2.6, v2.7) |
 | RN-BIPACK-02 | Los dashboards fiscales SIFEN quedan fuera del pack (siempre en Core). | Monitorear la facturación electrónica es operación diaria, no analítica premium; bloquearlo pondría en riesgo el cumplimiento fiscal del cliente. | Vigente |
 | RN-BIPACK-03 | Ventana de gracia post-vencimiento: 0 días por defecto. | Cobro estricto; la gracia existe como opción negociable por cliente (configurable), no como regalo automático. | Vigente |
 | RN-BIPACK-04 | Sin pack, el menú BI se oculta por completo (sin candados ni teasers). | Decisión de simplicidad; un teaser es posición comercial a futuro pero ensucia la UI diaria. | Vigente |
@@ -227,6 +232,7 @@ Complementos del modelo de estados:
 | RN-BIPACK-11 | **Alcance de los agregados de compras** (v2.4): los KPIs y desgloses de `/purchase-analytics/*` se computan sobre órdenes **COMPLETED en moneda base** (mismo criterio que los drill-downs RF-023/024); las PENDING viajan aparte (`pending_orders`/`pending_amount`) y las compras en otra moneda se excluyen informando el conteo (`excluded_other_currency`). La semana es rolling (últimos 7 días), igual que ventas. | Paridad con el criterio ya vendido de los drill-downs: mezclar recibidas con pendientes o sumar monedas sin convertir produciría cifras que no cierran contra ningún reporte. | Vigente |
 | RN-BIPACK-12 | **Cuota de sucursales por licencia (v2.5, propuesta):** ambas ediciones incluyen **1 sucursal activa** (MAIN la consume); cada sucursal adicional se paga y se habilita re-emitiendo la licencia con cuota mayor (rescate web, en caliente). La cuota cuenta sucursales ACTIVAS (desactivar libera), aplica también en modo Core degradado, es ortogonal al pack BI (Core multi-sucursal vendible) y durante la evaluación la cuota es 1 (enmienda 2026-10-30). Licencias emitidas sin el campo quedan ilimitadas para siempre (RN-07). Si la instalación excede la cuota (p. ej. sucursales creadas durante la evaluación), la card de Licencia lo señala — seguimiento comercial, nunca bloqueo de datos operativos. | Decisión del dueño (2026-10-30): el precio escala por sucursal en ambas ediciones; el control ya probado del límite de terminales (RN-10) se replica sobre la creación de sucursales. | Vigente |
 | RN-BIPACK-13 | **Auditoría en Core (v2.6):** el módulo de Auditoría (endpoints `/api/v1/audit/*`, pantallas `/auditoria*`) deja de exigir el entitlement `bi`; su único gate es RBAC `audit:read`. Sin cambios de contrato ni de permiso (id 139 ya sembrado). | Saber quién hizo qué es operación diaria y cumplimiento, no analítica premium — mismo criterio que RN-BIPACK-02 para SIFEN. En el sidebar pasa a grupo top-level Core (patrón ADR-3). | Vigente |
+| RN-BIPACK-14 | **Centro de notificaciones en el pack (v2.7):** la campana del header (endpoints `/api/v1/notifications*`) exige el entitlement `bi` (`RequireModule` puro, ADR-7: sin pack → 403 `MODULE_NOT_LICENSED`). SIN gate por rol: dentro de una instalación licenciada cualquier rol autenticado la lee (decisión del dueño: para un cajero "no importa si ve o no"). La fuente CxC vencidas ya deep-linkaba a `/receivables/overdue` (BI); las demás rutas destino son Core. | Es supervisión gerencial sobre los mismos indicadores que vende el pack (stock, cobranzas, presupuestos, caja, tipos de cambio): agregarlo a BI refuerza el valor del pack sin tocar datos operativos (criterio inverso al de RN-13). Sin pack, la campana ni se renderiza ni polla (FE `biEnabled`). | Vigente |
 
 ## 9. Preguntas frecuentes
 
@@ -318,6 +324,7 @@ hubiera, es política comercial (RN-05), no del sistema.
 
 | Versión | Fecha | Cambio | Autor |
 |:--------|:------|:-------|:------|
+| v2.7 | 2026-11-10 | **Centro de notificaciones entra al pack (RN-BIPACK-14):** decisión del dueño — la campana (stock agotado/bajo, cobros vencidos, presupuestos por vencer, cajas abiertas de días previos, tipos de cambio del día sin registrar) es supervisión gerencial del BI. BE: las 3 rutas de `/api/v1/notifications` cambian `RequirePermissionHandler('settings:write')` (gate provisorio de la v1) por `RequireModule(lic, 'bi')` con `LicenseSvc` en `RouteDeps`; lock test — `/api/v1/notifications` entra a `biLicensedGroups` en `TestBILicensing_Lifecycle` (trial/licensed 200; sin pack/vencida 403 `MODULE_NOT_LICENSED`, clúster efímero). FE: prop único `biEnabled` = gate de render y de polling (`enabled: biEnabled` en la query, sin pack no polla); rama y test "CxC sin BI no navega" eliminados como inalcanzables (regla 6 de tests). Dentro de una instalación BI todos los roles la ven (sin RBAC). Docs alineados: GUIDE_PAQUETES v1.3. Implementado: BE d215e89, FE e27507e2. | renpereiradx + agente |
 | v2.6 | 2026-11-09 | **Auditoría pasa a Core (RN-BIPACK-13):** decisión del dueño — la auditoría es trazabilidad de operación, no analítica premium. BE: la cadena de `/api/v1/audit/*` pierde `RequireModule('bi')` (queda `withQueryDeadline` + `RequireModulePermission('audit:read')` + rate limit + ETag + métricas; llamadas `Use` de una línea para el drift test RBAC); test de lock en `TestBILicensing_Lifecycle` (licencia Core-only/vencida → `/api/v1/audit/dashboard` 200) y `audit` fuera de `biLicensedGroups`. FE: `AuditRoute` usa `PermissionGuard` plano, grupo **Auditoría** top-level en el sidebar junto a Fiscal (SIFEN), fuera del spread `biEnabled`; tests de nav actualizados (Auditoría visible sin pack). Sin cambios de contrato ni de permiso (`audit:read` id 139). Implementado: BE 725e3e1, FE c303eae1. Planes: `business_management/conductor/PLAN_AUDITORIA_CORE_2026-11-09.md`, `erp-webapp/conductor/PLAN_AUDITORIA_CORE_FRONTEND_2026-11-09.md`. Docs alineados: GUIDE_PAQUETES v1.2 | renpereiradx + agente |
 | v2.5 | 2026-10-30 | **Cuota de sucursales por licencia (RF-036, RN-12):** `branch_limit` en el payload firmado (ausente = ilimitado, omitempty preserva la verificación de licencias pre-v2.5), `Service.BranchLimit()` con evaluación = 1 sucursal (enmienda del owner al dar el go) y cuota que sobrevive la degradación a Core (`licExpired`), gate 403 `LICENSE_BRANCH_LIMIT` en crear/reactivar sucursal (cuenta activas; desactivar libera; ortogonal al pack BI — Core multi-sucursal), `DeviceBranchMiddleware` rechaza terminal de sucursal desactivada (403 `BRANCH_INACTIVE`), `licensegen -branches N` default 1, snapshot `/system/license` con `branch_limit`, FE card "Sucursales activas: N de M" + aviso comercial en Gestión de Sucursales. Implementado: BE 9d23dec, FE 71c1507. Plan: `business_management/conductor/PLAN_BRANCH_QUOTA_LICENCIAS_2026-10-30.md` | renpereiradx + agente | `branch_limit` en el payload firmado (ausente = ilimitado), gate 403 `LICENSE_BRANCH_LIMIT` en crear/reactivar sucursal (cuenta activas; desactivar libera), ortogonal al pack BI (Core multi-sucursal), evaluación sin límite; fix incluido: sucursal inactiva operable vía `X-Branch-ID` → 403 `BRANCH_INACTIVE`; snapshot `/system/license` expone cuota. Plan: `business_management/conductor/PLAN_BRANCH_QUOTA_LICENCIAS_2026-10-30.md` | renpereiradx + agente |
 | v2.4 | 2026-10-22 | **Analítica de compras agregada** (RF-BIPACK-031..035, RN-11): paridad del grupo de compras con ventas — KPIs con comparación real, tendencias con perfil horario/semanal, desgloses por categoría/producto/proveedor/comprador y comparativa de ventanas. 19 rutas GET nuevas bajo `/purchase-analytics` (mismo `biChain analytics:read`), anti-duplicación multi-línea y whitelists de sort desde el día uno; 5 pantallas FE (nav Compras 7 hojas). Plan: `conductor/PLAN_ANALITICA_COMPRAS_2026-10-22.md` | renpereiradx + agente |
