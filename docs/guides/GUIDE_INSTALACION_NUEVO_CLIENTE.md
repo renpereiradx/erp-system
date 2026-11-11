@@ -249,6 +249,13 @@ se cargan y el stack se recrea con ellas; las migraciones nuevas se aplican como
 delta. **Antes de actualizar: verificar que existe el backup de anoche**
 (`ls /opt/erp/backups/`) — es la única reversión real (RN-DEPLOY-007).
 
+El instalador imprime **contexto/endpoint de Docker, versión del bundle vs.
+instalada y puertos** antes de pedir confirmación; al final **compara
+`GET /version` contra el tag de la imagen del bundle y aborta si no coincide**
+(una actualización que no recreó nada ya no termina como exitosa), y avisa si
+el bundle es la misma versión ya instalada. El prompt final es **[S/n]:
+Enter continúa**; cancelar informa que no se modificó nada.
+
 ### 7.1 Máquina con un sistema ERP previo (reemplazo protegido o paralelo)
 
 Escenario: la máquina ya corre un ERP de **otra época** (versión vieja, otra

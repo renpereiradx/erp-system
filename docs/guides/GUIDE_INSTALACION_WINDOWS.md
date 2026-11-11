@@ -262,6 +262,12 @@ puertos los retiene el propio stack (fix BE `616d551`) y compose recrea los
 contenedores. Antes de actualizar: verificar el backup de anoche en
 `/opt/erp/backups/`.
 
+El instalador imprime el **contexto/endpoint de Docker** (para detectar si se
+está actualizando el motor de Docker Desktop o un Engine local de WSL), la
+**versión del bundle vs. la instalada** y los **puertos**; al final verifica
+`GET /version` contra el tag del bundle y **aborta si no coincide**. Enter en el
+prompt final confirma la actualización (ya no hay que tipear `y`).
+
 **Desinstalar** (guía madre §9 dentro de Ubuntu: `compose down -v` + borrar
 `/opt/erp`). Borrón total de la máquina: además `wsl --unregister Ubuntu`
 (borra TODO el Linux) y desinstalar Docker Desktop.
