@@ -127,6 +127,19 @@ sha256sum -c SHA256SUMS
 sudo ./business_management/deploy/scripts/install.sh
 ```
 
+**Alternativa con interfaz gráfica (recomendada en Windows):** el bundle trae
+un wizard web local que abre el navegador de Windows por interop de WSL y
+permite subir licencia/clave/backup con el selector de archivos. Escucha solo
+en `127.0.0.1` y pide un token efímero:
+
+```bash
+sudo ./business_management/deploy/scripts/install-gui.sh
+# imprime y abre: http://127.0.0.1:18099/?t=<token>
+```
+
+Usa el mismo `install.sh` (instalación y actualización), muestra el log en vivo
+y al final los puertos y la versión desplegada.
+
 - **El backup diario se agenda solo**: al detectar WSL, el instalador crea la
   tarea "ERP backup diario" en el Programador de tareas de Windows (§7) — un
   timer systemd dentro de WSL no dispara porque la distro se duerme cuando no

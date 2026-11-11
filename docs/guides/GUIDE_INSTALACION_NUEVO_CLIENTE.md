@@ -140,6 +140,25 @@ sudo ./business_management/deploy/scripts/install.sh \
 > exige en todos los modos): sin la clave pública el backend no puede verificar
 > la licencia y la instalación correría en evaluación sin avisar.
 
+### Asistente gráfico (opcional)
+
+El bundle trae un wizard web local que recoge las mismas decisiones y muestra
+la salida de `install.sh` en vivo; sirve para instalación y actualización.
+Permite **subir** licencia, clave pública y backup con el selector de archivos
+(no hay que tipear rutas) y escucha **solo en `127.0.0.1`** con un token
+efímero:
+
+```bash
+sudo ./business_management/deploy/scripts/install-gui.sh
+# imprime y (en WSL / Linux con escritorio) abre:
+#   http://127.0.0.1:18099/?t=<token>
+```
+
+El binario (`bin/install-gui`) lo compila `make-release-bundle.sh`; desde un
+checkout: `go build -o bin/install-gui ./cmd/install-gui` desde
+`business_management/`. Si el bundle no lo trae, el wizard de terminal sigue
+funcionando igual.
+
 El instalador es **idempotente**: se puede re-ejecutar sin romper nada (útil si
 algo falla a mitad de camino, y para **actualizar** una instalación: bundle nuevo
 → mismo comando → migraciones de delta aplicadas, imágenes reemplazadas, datos
