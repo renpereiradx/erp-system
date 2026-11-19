@@ -13,6 +13,11 @@
 | Audiencia | Owner / comercial (leer antes de cada reunión) |
 | Fuente de verdad funcional | `docs/requirements/` + código (todo lo listado acá existe HOY) |
 
+> **Nota de vigencia (2026-11-19):** las afirmaciones de producción, reservas y libros de
+> IVA fueron alineadas con [`docs/modules/`](../modules/README.md). Antes de reutilizar
+> material anterior, contrastá con
+> [`docs/marketing/05-checklist-veracidad.md`](../marketing/05-checklist-veracidad.md).
+
 ---
 
 ## 2. Posicionamiento (la regla de oro)
@@ -87,11 +92,11 @@ Cada fila: **qué decir** (beneficio) → qué es en realidad (para que usted se
 | "Cobrá en segundos, incluso en hora pico: el ticket sale impreso y el saldo queda en la cuenta del cliente. También pedidos de mostrador, presupuestos imprimibles y reservas con agenda." | Módulo Ventas: POS con carrito, atajos de teclado, presupuestos, reservas acopladas |
 | "Cuánto stock hay en cada local y en total, sin llamar por teléfono. Transferís mercadería entre sucursales con control de cada movimiento." | Inventario multi-sucursal: stock con alcance por sucursal, transferencias con permisos, movimientos |
 | "Comprás a proveedores con órdenes y recibís la mercadería que actualiza el stock. Llevás lo que les debés y hasta cuánto te queda pagar." | Compras: órdenes, requisiciones, pagos a proveedores, cuentas por pagar con antigüedad |
-| "Factura electrónica de SIFEN desde el mismo sistema, con los libros fiscales listos para su contador." | SIFEN: facturación electrónica, libros legales IVA compras/ventas, tasas de IVA |
+| "Factura electrónica de SIFEN desde el mismo sistema; con BI Premium, los libros fiscales de IVA para su contador." | SIFEN: facturación electrónica, libros legales IVA compras/ventas, tasas de IVA |
 | "Caja: apertura, movimientos, cierre del día. Sabés lo que entró y lo que salió, en cada sucursal." | Finanzas operativas: caja, movimientos, flujo de caja |
 | "Sabés al instante quién te debe y desde cuándo, con el estado de cuenta de cada cliente." | Cuentas por cobrar: aging, perfil de crédito por cliente, estado de cuenta |
-| "Si fabricás o armás kits, el sistema te descuenta los ingredientes y te da el producto terminado." | Manufactura + conversión de unidades |
-| "El sistema tiene manejo de reservas con agenda: apartás mercadería para un cliente y, al concretar, ya es una venta sin re-cargar nada." | Reservas: stock reservado + agenda, acopladas a ventas (ReserveSvc/ScheduleSvc) |
+| "Si producís, el sistema registra el lote y el producto terminado suma stock; el consumo de insumos se controla aparte." | Manufactura + conversión de unidades |
+| "El sistema tiene agenda de reservas: apartás un horario para un cliente y, al concretar, se convierte en venta sin recargar nada. No reserva stock." | Reservas: agenda de turnos acoplada a ventas (ReserveSvc/ScheduleSvc); no aparta stock |
 | "Reportes que antes pedías a un contador: qué vendió cada vendedor, qué productos dejan más ganancia, mapa de calor de ventas." | Pack BI Premium: dashboards, drill-downs relacionales, rentabilidad, pronósticos |
 | "Cada empleado ve solo lo que le corresponde: su sucursal, sus permisos, y todo queda auditado." | Usuarios, roles, sucursales, auditoría completa |
 
@@ -105,7 +110,7 @@ Cada fila: **qué decir** (beneficio) → qué es en realidad (para que usted se
    Si mañana no trabajara más con nosotros, el sistema y los datos siguen suyos.
    (Nube de terceros = sus datos en la computadora de otro.)
 3. **Hecho para Paraguay.** Guaraníes, factura electrónica SIFEN nativa, IVA, libros
-   fiscales, todo en español.
+   fiscales (con BI Premium), todo en español.
 4. **Multi-sucursal de verdad.** Inventario, ventas, caja y permisos por sucursal, con
    transferencias controladas entre locales — no "otra copia del sistema" por local.
 5. **Prueba completa de 30 días.** El sistema entero, sin recortes ni funciones
@@ -118,9 +123,9 @@ Cada fila: **qué decir** (beneficio) → qué es en realidad (para que usted se
 **"¿Es un ERP? ¿Tiene contabilidad?"**
 > "Es un sistema de gestión integral: ventas, compras, stock, facturación electrónica,
 > caja y reportes, todo integrado. La contabilidad con asientos la lleva su contador/a:
-> el sistema le entrega los libros fiscales de IVA (compras y ventas) y los reportes de
-> resultados y flujo de caja, que es lo que un contador necesita. Un módulo contable
-> completo está en nuestro plan de desarrollo."
+> con BI Premium, el sistema le entrega los libros fiscales de IVA (compras y ventas) y
+> los reportes de resultados y flujo de caja, que es lo que un contador necesita. Un
+> módulo contable completo está en nuestro plan de desarrollo."
 
 *(No prometer fecha. No decir "ya casi está".)*
 
@@ -156,13 +161,12 @@ Cada fila: **qué decir** (beneficio) → qué es en realidad (para que usted se
 > incluida: es un servicio aparte con precio.)*
 
 **"¿Y si no me gusta?"**
-> "Lo prueba 30 días gratis, completo. Si a mitad de camino decide que no, sus datos
-> se exportan y no debe nada."
+> "Lo prueba 30 días gratis, completo, en 1 sucursal. Si a mitad de camino decide que no,
+> sus datos quedan en su instalación y puede llevarse una copia de respaldo; no debe nada."
 
 **"¿Mi gente lo va a poder usar? No son de computadora."**
-> "Sí. La caja se usa en segundos y cualquiera de su gente la opera desde el primer día,
-> sin capacitación. Hay guías escritas paso a paso para no técnicos, y las terminales se
-> configuran una sola vez."
+> "Sí. La caja se usa en segundos y se opera desde el primer día, con guías paso a paso
+> para no técnicos. Las terminales se configuran una sola vez."
 
 ---
 
