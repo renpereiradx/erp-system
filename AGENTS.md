@@ -1,7 +1,7 @@
 # AGENTS.md — ERP System (Monorepo)
 
 Instrucciones para agentes AI de coding que trabajen en este workspace.
-Última actualización: 2026-10-30
+Última actualización: 2026-11-19
 
 ---
 
@@ -161,6 +161,14 @@ src/domain/<feature>/  ← Lógica de negocio pura (cálculos, validaciones)
 > Contiene reglas binarias, mapeo token → clase Tailwind real (según `design/tokens.json`),
 > recetas copy-paste de componentes (`src/components/ui/`), anti-patrones y checklist.
 
+> **Responsive obligatorio (skill `ui-ux-pro-max` + `DESIGN.md` §6.11):** ninguna pantalla se
+> entrega "solo desktop". Todo layout nuevo se valida a 320 / 768 / 1280 px y trae su vista
+> mobile: sin scroll horizontal de página, tabla → tarjetas bajo `md`, footers de overlay con
+> wrap en columna, targets táctiles ≥ 44px. La skill se consulta en layout/lenguaje visual,
+> accesibilidad y patrones de interacción; se compone con `frontend-design` (dirección estética),
+> `vercel-react-best-practices` (performance) y `DESIGN.md` (tokens y recetas). Si el sketch de
+> referencia es desktop-only, adaptar los breakpoints en el MISMO diff, no dejar el pendiente.
+
 > **Performance React (skill `vercel-react-best-practices`):** usar siempre esta skill del
 > workspace al escribir o refactorizar React en `erp-webapp/`, siempre que sea conveniente:
 > features nuevas, hooks con estado, listas, data fetching y refactors → auditar contra sus
@@ -228,6 +236,9 @@ Skills instaladas en este workspace (`.zcode/skills/`, espejo `.agents/skills/`)
 | `ponytail`                    | TODA tarea de código: escribir, fixear, refactorizar, revisar, elegir dependencias | **Default global**  |
 | `vercel-react-best-practices` | React en `erp-webapp/`: features, hooks, listas, data fetching, refactors | Dominio: perf FE    |
 | `frontend-design`             | UI nueva o rediseño visual (dirección estética, tipografía)              | Dominio: diseño UI  |
+| `ui-ux-pro-max`               | Cualquier trabajo de UI/UX: layout responsive, accesibilidad, interacción, tipografía/color, revisión de interfaces | Dominio: UI/UX      |
+
+`ui-ux-pro-max` se consulta por CLI desde la raíz del workspace: `python3 .agents/skills/ui-ux-pro-max/scripts/search.py "<intención>" --domain ux|style|typography|color|icons|gsap|chart|product` (o `--stack html-tailwind|react`, `--design-system`).
 
 ### Prioridad y convivencia
 
@@ -239,8 +250,9 @@ Skills instaladas en este workspace (`.zcode/skills/`, espejo `.agents/skills/`)
 > **No compiten, se componen.** `ponytail` decide **CUÁNTO** código (el diff mínimo que cierra el
 > alcance real, incluyendo llamadores y tests que tu cambio rompe); las skills de dominio deciden
 > **CÓMO** (patrones `rerender-*`/`rendering-*`/`bundle-*` de vercel; dirección estética de
-> frontend-design + `DESIGN.md`). El diff ganador es el más corto que cumple TODAS las reglas
-> del dominio — minimal jamás significa descuidado.
+> frontend-design + `DESIGN.md`; layout responsive, accesibilidad y patrones de interacción de
+> `ui-ux-pro-max`). El diff ganador es el más corto que cumple TODAS las reglas del dominio —
+> minimal jamás significa descuidado.
 
 > **`ponytail` nunca recorta**: validación en fronteras de confianza, manejo de errores que
 > previene pérdida de datos, seguridad, accesibilidad, i18n, tests de lógica no trivial (Regla
@@ -292,6 +304,8 @@ Skills instaladas en este workspace (`.zcode/skills/`, espejo `.agents/skills/`)
    - Si la prueba **compiló** imágenes (`docker build`/`docker compose build`), limpiar también el build cache — es el mayor comedor de disco de las pruebas de deploy (incidente 2026-10-30: 12.9 GB de cache acumulado, 11.7 GB recuperables): `docker builder prune` al terminar la sesión de pruebas.
    - Si la prueba cargó imágenes (`docker load`), `docker rmi` las que solo usaba la prueba.
    - Para probar `install.sh`/`make-release-bundle.sh` NO hace falta Docker real: usar el harness de shims (docker-shim en PATH que loggea y contesta respuestas canned; receta en REQ_DEPLOY v0.19/historia v0.5) — el daemon ni se entera.
+
+12. **Commitear SIEMPRE la implementación**: todo trabajo que produzca cambios versionados (código, tests, i18n, migraciones, docs de ingeniería, planes de `conductor/`) se commitea al cerrar la tarea, en el repo que corresponda (backend o frontend, son repos separados — un cambio que toca ambos lleva un commit en cada uno). NUNCA se deja trabajo verificado viviendo solo en el worktree al cerrar el turno. Un commit coherente por cambio, conventional commit en inglés, con los gates en verde (Reglas 3 y 4); si el cambio deja deuda conocida, se dice en el cuerpo del commit, no se oculta. Ante cambios ajenos sin commitear en el mismo repo, NO barrerlos: commitear solo el alcance propio (`git add <rutas explícitas>`, nunca `git add -A` a ciegas) y nombrar en la respuesta lo que quedó sin commitear.
 
 ---
 
