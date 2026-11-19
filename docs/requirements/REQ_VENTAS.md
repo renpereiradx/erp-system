@@ -93,7 +93,9 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RF-VEN-012 | Emitir comprobante electrónico SIFEN por venta | ⏳ Pendiente (certificado del cliente) |
 | RF-VEN-013 | Vender a crédito con cuotas: el % de interés (recargo total) se define por tabla según la cantidad de cuotas; el interés suma al total de la venta | ✅ Operativa |
 | RF-VEN-014 | Ver el plan de cuotas de una venta (número, vencimiento, monto, estado) con el estado de cada cuota derivado FIFO del saldo pagado | ✅ Operativa |
-| RF-VEN-015 | Configurar los planes de cuotas (cantidad → % recargo) vía settings sin deploy | ✅ Operativa |
+| RF-VEN-015 | Configurar los planes de cuotas (cantidad → % recargo) desde Preferencias del negocio: tablas recomendadas y nombre para la tabla propia; se guarda vía settings sin deploy | ✅ Operativa |
+| RF-VEN-016 | Activar o desactivar la venta a crédito con cuotas con un switch en Preferencias; apagada oculta el modo crédito del checkout y el editor de planes | ✅ Operativa |
+| RF-VEN-017 | Configurar la mora por cuotas vencidas (% mensual sobre el saldo impago + días de gracia) desde Preferencias, con valores recomendados y edición propia; el detalle de venta informa la mora por cuota y la acumulada sin modificar el saldo | ✅ Operativa |
 
 ## 7. Requerimientos no funcionales (RNF-…)
 
