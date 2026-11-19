@@ -162,12 +162,16 @@ src/domain/<feature>/  ← Lógica de negocio pura (cálculos, validaciones)
 > recetas copy-paste de componentes (`src/components/ui/`), anti-patrones y checklist.
 
 > **Responsive obligatorio (skill `ui-ux-pro-max` + `DESIGN.md` §6.11):** ninguna pantalla se
-> entrega "solo desktop". Todo layout nuevo se valida a 320 / 768 / 1280 px y trae su vista
-> mobile: sin scroll horizontal de página, tabla → tarjetas bajo `md`, footers de overlay con
-> wrap en columna, targets táctiles ≥ 44px. La skill se consulta en layout/lenguaje visual,
-> accesibilidad y patrones de interacción; se compone con `frontend-design` (dirección estética),
-> `vercel-react-best-practices` (performance) y `DESIGN.md` (tokens y recetas). Si el sketch de
-> referencia es desktop-only, adaptar los breakpoints en el MISMO diff, no dejar el pendiente.
+> entrega "solo desktop" ni "solo mobile": se valida en las TRES capas — 320 (mobile), 834
+> (tablet/notebook) y 1280 (desktop) — y cada una tiene su layout. La densidad multi-columna
+> arranca en `xl` (1280): con el sidebar fijo, `lg` (1024) deja ~690px de contenido y dos
+> columnas no entran, así que a 1280 una página apilada como mobile con scroll vertical largo
+> es un layout incompleto. Reglas binarias: sin scroll horizontal de página, tabla → tarjetas
+> bajo `md`, footers de overlay con wrap en columna, targets táctiles ≥ 44px. La skill se
+> consulta en layout/lenguaje visual, accesibilidad y patrones de interacción; se compone con
+> `frontend-design` (dirección estética), `vercel-react-best-practices` (performance) y
+> `DESIGN.md` (tokens y recetas). Si el sketch de referencia es desktop-only, adaptar los
+> breakpoints en el MISMO diff, no dejar el pendiente.
 
 > **Performance React (skill `vercel-react-best-practices`):** usar siempre esta skill del
 > workspace al escribir o refactorizar React en `erp-webapp/`, siempre que sea conveniente:
