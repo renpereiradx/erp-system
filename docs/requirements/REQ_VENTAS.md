@@ -94,8 +94,9 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RF-VEN-013 | Vender a crédito con cuotas: el % de interés (recargo total) se define por tabla según la cantidad de cuotas; el interés suma al total de la venta | ✅ Operativa |
 | RF-VEN-014 | Ver el plan de cuotas de una venta (número, vencimiento, monto, estado) con el estado de cada cuota derivado FIFO del saldo pagado | ✅ Operativa |
 | RF-VEN-015 | Configurar los planes de cuotas (cantidad → % recargo) desde Preferencias del negocio: tablas recomendadas y nombre para la tabla propia; se guarda vía settings sin deploy | ✅ Operativa |
-| RF-VEN-016 | Activar o desactivar la venta a crédito con cuotas con un switch en Preferencias; apagada oculta el modo crédito del checkout y el editor de planes | ✅ Operativa |
+| RF-VEN-016 | Activar o desactivar la venta a crédito con cuotas con un switch en Preferencias; apagada oculta el modo crédito del checkout y el editor de planes. El switch gobierna SOLO el plan de cuotas (RN-VEN-010): el crédito por cuenta corriente se controla por cliente (RF-VEN-018) | ✅ Operativa |
 | RF-VEN-017 | Configurar la mora por cuotas vencidas (% mensual sobre el saldo impago + días de gracia) desde Preferencias, con valores recomendados y edición propia; el detalle de venta informa la mora por cuota y la acumulada sin modificar el saldo | ✅ Operativa |
+| RF-VEN-018 | Candado de crédito por cliente: flag `credit_enabled` (default ON) que bloquea TODO crédito nuevo — plan de cuotas y cualquier venta que quede con saldo abierto ("dejar pendiente"); se edita desde la ficha del cliente con permiso `clients:manage_credit`, con banner y motivo en el wizard cuando el cliente está bloqueado | ✅ Operativa |
 
 ## 7. Requerimientos no funcionales (RNF-…)
 
@@ -120,6 +121,8 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RN-VEN-007 | El interés lo calcula el backend desde la tabla configurada; el FE solo previsualiza con la misma fórmula y envía SOLO la cantidad de cuotas | El recargo es un parámetro comercial: no se admite tasa forjada desde el cliente |
 | RN-VEN-008 | El total de la venta incluye el interés (quedan columnas propias `interest_rate`/`interest_amount` para descontarlo en reportes); el vencimiento de la venta es el de la primera cuota descubierta | Toda la maquinaria de saldos/estados/CxC/FIFO existente opera sin cambios y el aging queda veraz |
 | RN-VEN-009 | El schedule de cuotas es inmutable: el estado de cada cuota se deriva por lectura (cobertura FIFO del `paid_amount`); el plan solo aplica a una venta nueva PENDING sin pagos | Sin write-paths de pago que tocar; una venta no cambia de plan a mitad de camino |
+| RN-VEN-010 | El candado de crédito por cliente (RF-VEN-018) se edita solo con `clients:manage_credit` (ADMIN y ENCARGADO); el switch global `sales.credit_enabled` gobierna únicamente el plan de cuotas, no la cuenta corriente | El bloqueo de crédito lo mueven roles altos, no el mostrador; dos controles con semántica separada y documentada |
+| RN-VEN-011 | El flag por cliente nace ON (un deploy no convierte en bloqueados a toda la cartera activa); bloquea solo crédito NUEVO — la cobranza de lo ya adeudado (confirm-payment, cobros parciales, pagos a cuenta) sigue fluyendo igual; el límite `credit_limit` sigue siendo aviso, el candado es el flag | Continuidad comercial: bloquear ≠ congelar la cuenta |
 
 ## 9. Preguntas frecuentes
 
@@ -174,3 +177,4 @@ de la venta avanza a la primera cuota impaga, así el aging muestra la verdad.
 |:--|:--|:--|:--|
 | v0.1 | 2026-09-22 | Borrador inicial de backfill (módulo existente): formaliza POS, pedidos de mostrador, crédito FIFO y anulaciones | renpereiradx + agente |
 | v0.2 | 2026-11-06 | Ventas a crédito con cuotas: RF-VEN-013..015 + RN-VEN-007..009 (recargo total por tabla configurable, schedule inmutable con estado FIFO derivado) | renpereiradx + agente |
+| v0.3 | 2026-11-20 | Candado de crédito por cliente: RF-VEN-018 + RN-VEN-010/011 (flag default ON que bloquea cuotas y saldo abierto; edición ADMIN/ENCARGADO vía `clients:manage_credit`; cobranza intacta). RF-VEN-016 aclarado: el switch global gobierna solo cuotas. Fixes: switch server-side (409 CREDIT_SALES_DISABLED) y payment-status alineado al trigger (pagos a cuenta) | renpereiradx + agente |
