@@ -1,6 +1,6 @@
 # PLAN — Filtros avanzados del listado de productos (backend + frontend)
 
-**Fecha:** 2026-11-23 · **Estado:** 📝 Planificado, sin ejecutar
+**Fecha:** 2026-11-23 · **Estado:** 🔄 En ejecución (decisiones del owner resueltas §12)
 **Repos:** `business_management` (rama `dev`, HEAD `d863a6a`) + `erp-webapp` (rama `dev`, HEAD `7a240862`) + docs (este repo)
 **REQ:** `docs/requirements/REQ_PRODUCTOS.md` — se extiende en F5 (RF-PROD-020 en adelante)
 **Página:** `/products` · **Endpoints:** `POST /products/search/advanced` + `GET /products/search/facets`
@@ -20,7 +20,7 @@ listado, filtros que no llegan al servidor y una paginación que no cuadra con l
 |:--|:----|:---------------|
 | Vía de listado | 3 caminos (paginado / búsqueda / filtros) con la llamada avanzada copiada 4 veces | 1 sola vía: `search/advanced` con `granularity=variant` |
 | Paginación | Mixta: servidor en lo paginado, cliente sobre 100 resultados en la búsqueda | Servidor, real, con `total_count` y tamaño de página |
-| Filtros | 1 valor por dimensión; Estado muerto; atributos numéricos/booleanos rotos; Z–A ignorado | Multi-select, atributos tipados, lista blanca de orden, estado real |
+| Filtros | 1 valor por dimensión; Estado muerto; atributos numéricos/booleanos rotos; Z–A ignorado | Multi-select, atributos tipados, lista blanca de orden; el select «Estado» muerto se elimina |
 | Facetas | Estáticas, cargadas una vez, sin atributos salvo que haya categoría | Alcance por categorías, conteo en filas, buckets «sin valor» |
 | UX | Panel colapsable sin chips, sin contador, sin URL | Banda de toolbar + chips removibles + panel (≥1280) o sheet (<1280) + estado en URL |
 
@@ -38,7 +38,7 @@ completitud natural del listado administrativo, incluido por defecto y recortabl
 | 7 | Orden | P0 | «Z–A» devuelve A–Z | Lista blanca validada + orden por stock |
 | 8 | Paginación | P0 | No cuadra con los filtros | Servidor; tamaño 10 / 25 / 50 |
 | 9 | Stock | P1 | Solo «con stock» | Sin stock · Con stock · Sin control de stock |
-| 10 | Estado | P1 | No funciona | Activos · Inactivos · Todos |
+| 10 | Estado | ~~P1~~ | No funciona | **Eliminado por el owner (§12.1):** el select muerto se quita de la UI; sin migración de la vista |
 | 11 | Tipo de producto | P1 | Sin interfaz | Multi-select |
 | 12 | «Sin marca / etiqueta / precio» | P1 | — | Opción vacía dentro de cada dimensión |
 | 13 | Estado en URL, chips y contador | P0 | — | Recargar y volver conservan los filtros |
@@ -127,7 +127,7 @@ Consultados en solo lectura sobre la base local el 2026-11-23:
 | D8 | **Semántica fija y explícita** (detalle en §4.3): AND entre dimensiones, OR dentro de cada dimensión, la categoría incluye sus subcategorías. | Es lo que el backend ya hace; falta documentarlo y respetarlo en la interfaz | — |
 | D9 | **Atributos tipados en el wire**: lista → arreglo de valores; número → `{min, max}`; booleano → booleano. Los atributos se ofrecen según las categorías seleccionadas (o solo los globales si no hay ninguna). | El backend ya entiende esas formas; el frontend enviaba strings. Los atributos son definiciones por categoría: sin categoría no hay con qué elegir | Un selector global con todos los atributos de todas las categorías |
 | D10 | **Lista blanca de orden validada en el backend**: un valor desconocido responde 400. Se aceptan los alias que hoy envía el frontend (`name_asc`, `name_desc`, `name`). | Lección de Analítica de Compras: un orden inválido no debe caer en silencio | Seguir cayendo al default |
-| D11 | **Productos inactivos**: se recrea la vista materializada sin el filtro de estado. El predicado `mpc.state = …` ya está en ambos repositorios y por defecto sigue siendo «solo activos». | Es la única forma de que «Inactivos» devuelva algo; el cambio es una migración corta y no altera ningún consumidor actual | Unir inactivos desde las tablas base en tiempo de consulta: duplica la proyección de la vista |
+| ~~D11~~ | **Descartada por el owner (§12.1):** sin filtro de inactivos en esta versión. No hay migración de la vista materializada; la vista sigue solo activos y el select «Estado» muerto se elimina de la UI | El owner no necesita listar inactivos aquí; se evita la migración y su ventana de despliegue | Recrear la vista sin `WHERE p.state = true`: queda para un plan futuro si se pide activar/desactivar desde el listado |
 | D12 | **Sin umbral nuevo en esta versión.** El filtro de stock ofrece solo estados sin ambigüedad: «Sin stock», «Con stock» y «Sin control de stock». | La tabla pinta de rojo con stock menor que 10 (`ProductsTable.tsx:48`) y el backend llama «bajo» a 5 o menos (`domain.go:454`). Ofrecer «Stock bajo» heredaría esa contradicción | Unificar el umbral aquí: es una decisión de negocio aparte (§12) |
 
 ---
@@ -154,7 +154,6 @@ Este contrato se refleja campo a campo en `internal/catalog/port.go` (`AdvancedP
   "price_min": 10000, "price_max": 50000,            // ya existía; precio efectivo de la fila
   "stock_status": ["out_of_stock"],                  // NUEVO
   "missing": ["brand", "tag", "price"],              // NUEVO: «sin valor» por dimensión
-  "include_inactive": true,                          // NUEVO: tri-estado junto con `state`
   "product_types": ["PHYSICAL", "SERVICE"],          // NUEVO (`product_type` sigue válido)
   "sort_by": "name_asc",                             // lista blanca; desconocido → 400
   "page": 1, "page_size": 25,                        // page_size ≤ 100 (ya existía)
@@ -176,13 +175,13 @@ ignore en silencio:
 | `price_min/max` / `missing=price` | Precio efectivo de la unidad; «sin precio» = nulo o ≤ 0 | `current_price` del producto |
 | `stock_status` | Stock de la unidad (o de la sucursal): `out_of_stock` = tipo distinto de SERVICE y cantidad ≤ 0 · `in_stock` = cantidad > 0 · `no_stock_tracking` = tipo SERVICE. El backend acepta además `low_stock` y `medium_stock` con los umbrales vigentes de `stock_status` | Igual sobre el stock agregado del producto |
 | `product_types` | `product_type = ANY(…)` | igual |
-| `state` / `include_inactive` | Sin `include_inactive`: `state = …` (por defecto true, como hoy). Con `include_inactive`: sin predicado de estado | igual |
 | `sort_by` | `name_asc` · `name_desc` · `price_asc` · `price_desc` · `stock_asc` · `stock_desc` · `newest` · alias `name` | igual |
 
 ### 4.2 `GET /products/search/facets` — gate `products:read`
 
-Parámetros: `category_ids` (ids separados por coma; se expande al subárbol), `include_inactive`
-(afecta al alcance de los conteos, igual que al listado) y la cabecera `X-Branch-ID`.
+Parámetros: `category_ids` (ids separados por coma; se expande al subárbol) y la cabecera
+`X-Branch-ID`. El alcance de los conteos es siempre «solo activos» (la vista materializada no
+contiene inactivos; §12.1).
 
 ```jsonc
 {
@@ -199,11 +198,11 @@ Parámetros: `category_ids` (ids separados por coma; se expande al subárbol), `
 
 Reglas:
 
-- `count` y `empty_count` cuentan **filas** del listado en el alcance (categorías + estado). Para un producto equivalen a «variantes activas + 1»; sin variantes, 1.
+- `count` y `empty_count` cuentan **filas** del listado en el alcance (categorías). Para un producto equivalen a «variantes activas + 1»; sin variantes, 1.
 - Atributos: solo definiciones activas y filtrables del alcance (categorías seleccionadas con sus subcategorías, más las globales), fusionadas por `code`. Los de tipo lista solo aparecen si tienen al menos un valor.
 - Los nombres de las facetas fijas (`brand`, `tag`, `price`) y las etiquetas de los booleanos los pone el frontend con i18n. El backend conserva los textos actuales por compatibilidad, pero el frontend no los renderiza.
 - La faceta `category` se conserva en la respuesta por compatibilidad y el frontend la ignora: las categorías salen de `categoryService.getAll()`, que trae `parent_id`.
-- Caché de 15 minutos por clave `(conjunto de categorías ordenado, alcance de estado, sucursal)`.
+- Caché de 15 minutos por clave `(conjunto de categorías ordenado, sucursal)`.
 
 ### 4.3 Semántica de combinación
 
@@ -250,7 +249,7 @@ Gestión de productos · subtítulo                                            [
 ├ panel de filtros (se abre con «Filtros»): xl:grid-cols-3 · gap-md · border-t ─────────────────────┤
 │ ETIQUETAS  [multi-select ▾]        │ PRECIO (GS.)                 │ STOCK [multi-select ▾]           │
 │                                   │ [10.000] – [50.000] ☐ Sin precio │  Sin stock · Con stock · Sin control │
-│ ESTADO  (Activos · Inactivos · Todos) │ TIPO  [multi-select ▾]     │ ATRIBUTOS                        │
+│ TIPO  [multi-select ▾]            │                               │ ATRIBUTOS                        │
 │                                   │                               │  Color [multi ▾]  RAM [4] – [32] GB │
 └───────────────────────────────────────────────────────────────────────────────────────────────────┘
 ┌ tabla a ancho completo (thead bg-surface-muted) ───────────────────────────────────────────────────┐
@@ -286,7 +285,6 @@ tarjetas (vista mobile de la tabla)
 | Etiquetas | `FacetMultiSelect` | Panel / sheet | Última opción: «Sin etiqueta» |
 | Precio | Dos inputs `type="text" inputMode="decimal"` + `formatNumberInput` | Panel / sheet | Etiqueta de grupo «Precio (Gs.)»; `placeholder` con el mínimo y máximo del alcance; se confirma con Enter o al salir del campo; mínimo mayor que máximo = error en línea y no se consulta |
 | Stock | `FacetMultiSelect` | Panel / sheet | Sin stock · Con stock · Sin control de stock |
-| Estado | `SegmentedControl` | Panel / sheet | Activos (por defecto) · Inactivos · Todos |
 | Tipo | `FacetMultiSelect` | Panel / sheet | Físico · Servicio · Producción |
 | Atributos | Lista → `FacetMultiSelect`; número → dos inputs con sufijo de unidad; booleano → `SegmentedControl` Cualquiera · Sí · No | Panel / sheet | Sección vacía si no aplica ninguna definición |
 | Orden | `Select` | Toolbar | Valor siempre controlado y nunca vacío (gotcha de Radix Select) |
@@ -303,12 +301,12 @@ y filas de `Checkbox` con etiqueta y conteo en cifras tabulares. Acciones «Sele
 
 - **Chips de filtros activos** (`DESIGN.md` §14.1.3: visibles y removibles): fila envuelta bajo la toolbar, con «Limpiar todo» al final. En escritorio se omiten categoría y marca porque ya son visibles en sus disparadores; por debajo de 1280 px se incluyen, porque esos controles viven en el sheet. En móvil se muestran tres y un chip operable «+N» que abre el sheet.
 - **Botón «Filtros»** con el número de dimensiones activas (no cuenta el texto de búsqueda) y `aria-expanded`. «Limpiar todo» también borra el texto. Orden y tamaño de página son preferencias de vista: no cuentan como filtros y no se limpian.
-- **Conteo de opciones**: visible solo cuando es exacto (sin texto ni otros filtros activos; categoría y estado sí, porque entran en el alcance de la faceta).
+- **Conteo de opciones**: visible solo cuando es exacto (sin texto ni otros filtros activos; categoría sí, porque entra en el alcance de la faceta).
 - **Sin resultados por filtros**: título «Sin resultados», texto «Ningún producto coincide con los filtros aplicados» y la acción «Limpiar filtros». No ofrece «Nuevo producto».
 - **Catálogo vacío** (sin filtros y total 0): estado actual con «Nuevo producto».
 - **Carga**: esqueleto de filas solo en la primera carga; después, filas anteriores con `aria-busy`.
 - **Error**: `DataState variant="error"` con reintento (actual) y toast con el código (para los 400).
-- **Filas**: con «Inactivos» o «Todos», las filas inactivas llevan el chip «Inactivo». Con texto de búsqueda, el nombre y el SKU resaltan el término con `HighlightText` (`DESIGN.md` §13.1: el usuario debe ver por qué apareció la fila).
+- **Filas**: con texto de búsqueda, el nombre y el SKU resaltan el término con `HighlightText` (`DESIGN.md` §13.1: el usuario debe ver por qué apareció la fila). El listado nunca muestra inactivos (§12.1).
 - **Página fuera de rango** (por ejemplo, se borra el último producto de la última página): el frontend ajusta la página a `total_pages`.
 
 ### 5.4 Estado en la URL
@@ -322,7 +320,6 @@ y filas de `Checkbox` con etiqueta y conteo en cifras tabulares. Acciones «Sele
 | `attr_<code>` | `l:` lista de valores codificados · `n:` rango `min-max` · `b:` `yes` o `no` | `attr_color=l:rojo,azul` · `attr_ram=n:8-16` · `attr_wifi=b:yes` |
 | `price` | `min-max`, `-max` o `min-` | `price=10000-50000` |
 | `stock` | estados separados por coma | `stock=out_of_stock` |
-| `status` | `active` (ausente) · `inactive` · `all` | `status=inactive` |
 | `type` | tipos separados por coma | `type=SERVICE` |
 | `missing` | `brand`, `tag`, `price` separados por comas | `missing=brand,price` |
 | `sort`, `page`, `size` | preferencias de vista | `sort=price_desc&page=2&size=25` |
@@ -368,7 +365,7 @@ Reglas de cableado:
 2. **Debounce 300 ms, mínimo 2 caracteres y abort real** pasando `signal` al servicio (`RequestOptions extends RequestInit`). Una tecla sola no consulta: la lista no cambia y el buscador muestra «(1/2)».
 3. **Payload normalizado**: sin arreglos vacíos ni campos `undefined`, para que la clave de caché del backend sea estable.
 4. **Después de una mutación** (crear, editar, borrar): `invalidateQueries` inmediato y un segundo `invalidateQueries` a los 3 segundos. El backend refresca la vista materializada con un debounce de 2 s (`refresh/worker.go:38`) y recién ahí invalida la caché de búsqueda; una sola invalidación puede leer la vista vieja. Filtros y página se conservan.
-5. **Facetas**: clave `['products', 'facets', categoryIds, status]`, `staleTime` 5 minutos (el backend cachea 15).
+5. **Facetas**: clave `['products', 'facets', categoryIds]`, `staleTime` 5 minutos (el backend cachea 15).
 6. **Categorías**: `categoryService.getAll()` por `useQuery`, no `fetchCategories` del store, que ante un error inventa cinco categorías de ejemplo (`useProductStore.ts:296-306`).
 7. Sin estado derivado duplicado (chips y conteo se calculan desde los filtros) y sin efectos de sincronización salvo uno acotado: cuando la URL cambia por navegación (atrás/adelante) y el `q` difiere del texto del input.
 8. Al implementar F3 y F4, cargar las skills `vercel-react-best-practices`, `ui-ux-pro-max` y `frontend-design`, y auditar contra las familias `rerender-*`, `rendering-*` y `client-*`.
@@ -379,15 +376,14 @@ Reglas de cableado:
 
 | Archivo | Cambio |
 |:--------|:-------|
-| `internal/catalog/port.go` | `AdvancedProductFilter` gana `StockStatuses`, `Missing`, `IncludeInactive`, `ProductTypes`. `SearchReader.GetFacets` recibe un `FacetScope{CategoryIDs, IncludeInactive, BranchID}` |
+| `internal/catalog/port.go` | `AdvancedProductFilter` gana `StockStatuses`, `Missing`, `ProductTypes`. `SearchReader.GetFacets` recibe un `FacetScope{CategoryIDs, BranchID}` |
 | `internal/catalog/search_filter.go` (nuevo) | Constantes de orden, enumeraciones, `Normalize()` (recorta, ordena los arreglos, fusiona `category_id`/`product_type` con sus plurales, resuelve el alias `name`, aplica el orden por defecto) y `Validate()` (devuelve `apperr` de entrada inválida con el campo). Umbrales de stock en constantes únicas usadas también por `PopulateCalculatedFields` (`domain.go:376-391, 446-461`) |
 | `internal/catalog/service.go` | `SearchAdvanced`, `SearchAdvancedUnits` y `GetSearchFacets` normalizan y validan **antes** de calcular la clave de caché. Clave de facetas con el alcance nuevo |
-| `internal/catalog/http.go` | El handler deja de recortar `page_size` en silencio y de aplicar el orden por defecto (lo hace `Normalize`). Facetas: lee `category_ids` e `include_inactive` |
+| `internal/catalog/http.go` | El handler deja de recortar `page_size` en silencio y de aplicar el orden por defecto (lo hace `Normalize`). Facetas: lee `category_ids` |
 | `internal/catalog/dto.go` | `FilterFacetResponse` gana `min`, `max`, `unit_suffix`, `attribute_id`, `empty_count` (todos opcionales) |
 | `internal/platform/postgres/product_search_units_repo.go` | Predicados y ordenes nuevos (modo `variant`) |
 | `internal/platform/postgres/product_search_repo.go` | Los mismos en modo `product`; `GetFacets` reescrito sobre la vista materializada |
 | `internal/platform/postgres/attribute_repo.go` | `ListDefinitionsByCodes(ctx, categoryIDs, codes)`: resuelve un código en todas las definiciones del alcance |
-| `database/migrations/*_mv_catalog_include_inactive.{up,down}.sql` | Vía `make migrate-create`: recrea la vista sin `WHERE p.state = true`; el `down` restaura la definición anterior |
 | `docs/guides/frontend/PRODUCT_API_GUIDE.md` + anotaciones Swagger | Contrato actualizado |
 
 Puntos con trampa ya identificados:
@@ -415,13 +411,7 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 
 **Gate:** `go test ./...`, `golangci-lint run`, `make build` en verde; tests de integración sobre base real; `/catalogo`, los selectores de productos y la clasificación SIFEN sin cambios de comportamiento.
 
-### F1 — Backend: productos inactivos (P1; decisión abierta §12.1)
-
-- [ ] F1.1 Migración que recrea la vista materializada sin el filtro de estado (+ `down`).
-- [ ] F1.2 Tests: por defecto se excluyen los inactivos; `include_inactive` los incluye; `state=false` devuelve solo inactivos.
-- [ ] F1.3 Nota de despliegue: entre la migración y el primer refresco del worker al arrancar, la vista está vacía (ya cubierto por el refresco de arranque de `refresh/worker.go`).
-
-**Gate:** migración `up` y `down` sobre el clúster efímero de integración; smoke del listado tras reiniciar.
+> **F1 eliminada (§12.1):** sin migración de la vista materializada; el listado sigue «solo activos» y no existe `include_inactive`. Las fases F2–F5 conservan su nombre.
 
 ### F2 — Frontend: contrato tipado y dominio
 
@@ -467,8 +457,8 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 
 ### 9.1 Backend
 
-- **Unitarios con mocks por puerto** (`testify`, table-driven): `Normalize` y `Validate` (cada 400 de §4.4), tri-estado de `state`/`include_inactive`, mapeo de facetas a DTO, handler de facetas con los parámetros nuevos. Se amplían los tests existentes de `http_search_units_test.go` y `equiv_test.go` (claves JSON del contrato).
-- **Integración sobre base real** (clúster efímero por proceso), ampliando `product_search_units_integration_test.go`: subárbol de categorías, varias marcas, «sin marca», «sin precio», `stock_status`, inactivos con y sin `include_inactive`, `name_desc`, atributo numérico y booleano, y un código repetido en dos categorías. Los caminos numérico y booleano no tienen datos en dev (§2.3): la prueba siembra los suyos.
+- **Unitarios con mocks por puerto** (`testify`, table-driven): `Normalize` y `Validate` (cada 400 de §4.4), mapeo de facetas a DTO, handler de facetas con los parámetros nuevos. Se amplían los tests existentes de `http_search_units_test.go` y `equiv_test.go` (claves JSON del contrato).
+- **Integración sobre base real** (clúster efímero por proceso), ampliando `product_search_units_integration_test.go`: subárbol de categorías, varias marcas, «sin marca», «sin precio», `stock_status`, `name_desc`, atributo numérico y booleano, y un código repetido en dos categorías. Los caminos numérico y booleano no tienen datos en dev (§2.3): la prueba siembra los suyos.
 - **Facetas**: alcance por categorías, conteo en filas (`variant_count + 1`), `empty_count`, rango de precio sobre `current_price`.
 - **Rendimiento**: `EXPLAIN (ANALYZE)` con un set sintético de 10 000 productos y 40 000 variantes, con `stock_status` y orden por stock. Objetivo: menos de 150 ms en el conteo y en la página en la base local. Si no se cumple, aplicar el Plan B ya previsto en `PLAN_BUSQUEDA_VARIANTES_PLANAS` §3.5 (vista materializada dedicada a unidades).
 
@@ -497,7 +487,7 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 11. Cambiar de sucursal refresca stock y resultados.
 12. A 320, 834 y 1280 px: sin scroll horizontal de página, sheet utilizable, targets de 44 px.
 13. Teclado: `F2`, recorrido con Tab, chips removibles, lista de opciones con flechas y `Escape`.
-14. Backend: `sort_by` inválido responde 400; por defecto no aparecen inactivos.
+14. Backend: `sort_by` inválido responde 400; el select «Estado» ya no existe en la pantalla.
 
 ---
 
@@ -525,22 +515,23 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 - **Búsqueda difusa** (trigramas, sin acentos, ranking): `PLAN_BUSQUEDA_INTELIGENTE_BACKEND_2026-10-04.md`.
 - **Umbral de stock bajo unificado** y la opción «Stock bajo» en el filtro.
 - **P2 diferido**: con/sin variantes, sin imagen, origen, unidad, flags (peso variable, reservable), rango de fechas de creación o actualización, proveedor, vistas guardadas, orden desde la cabecera de columnas, exportación del conjunto filtrado.
-- **Acción para activar o desactivar productos**: el frontend no la expone hoy. El filtro «Estado» queda cableado; la acción es otro plan.
+- **Listar productos inactivos**: descartado por el owner (§12.1). La vista materializada sigue filtrando `state = true`; sin migración ni `include_inactive`. El select «Estado» muerto se elimina de `/products`.
+- **Acción para activar o desactivar productos**: el frontend no la expone hoy; es otro plan (requeriría traer de vuelta la lista de inactivos).
 - **Variantes inactivas**: siguen sin listarse (solo variantes activas).
 - **`/catalogo`**: conserva sus filtros actuales; puede adoptar el contrato tipado después.
 - **Limpieza del store** `useProductStore` (R11).
 
 ---
 
-## 12. Decisiones abiertas para el owner
+## 12. Decisiones del owner — RESUELTAS (2026-11-23)
 
-| # | Pregunta | Recomendación |
-|:--|:---------|:--------------|
-| 12.1 | ¿Entra «Estado: Inactivos / Todos» en esta versión? Requiere la migración de la vista (F1) | **Sí.** El select «Estado» ya está en pantalla y no hace nada; la migración es corta y no cambia ningún resultado actual |
-| 12.2 | ¿Facetas estáticas por categoría (D6) o dinámicas desde el inicio? | **Estáticas.** Las dinámicas multiplican las consultas por búsqueda para un beneficio menor con catálogos de este tamaño |
-| 12.3 | ¿Se unifica el umbral de stock bajo (10 en la tabla, 5 en el backend)? | **Aparte.** Aquí el filtro ofrece solo los tres estados sin ambigüedad; unificar cambia lo que se ve en rojo a diario y merece su propia decisión |
-| 12.4 | ¿Se mantiene el alcance P1 (stock, estado, tipo, «sin valor», orden por stock)? | **Sí.** Cada ítem es barato una vez abierta la sección; recortarlos deja un listado «casi completo» |
-| 12.5 | ¿Filtros en la URL (D3)? | **Sí.** Es lo que hace la vista sobrevivir a recargar y a navegar. Si se prefiere no exponerlos, la capa de dominio se cambia sin tocar la interfaz |
+| # | Pregunta | Respuesta del owner | Efecto en el plan |
+|:--|:---------|:--------------------|:------------------|
+| 12.1 | ¿Entra «Estado: Inactivos / Todos»? | **No.** «No es necesario un filtro de inactivos allí. Quítalo» | F1 eliminada: sin migración, sin `include_inactive`; el select «Estado» muerto se borra de la UI |
+| 12.2 | ¿Facetas estáticas o dinámicas? | **Estáticas** | D6 tal cual |
+| 12.3 | ¿Unificar umbral de stock bajo? | **Aparte** | D12 tal cual: solo «Sin stock · Con stock · Sin control»; §12 fuera de alcance |
+| 12.4 | ¿Mantener alcance P1? | **Sí** | Entran stock, tipo, «sin valor» y orden por stock. «Estado» no: quedó descartado por 12.1 |
+| 12.5 | ¿Filtros en la URL? | **Sí** | D3 tal cual |
 
 ---
 
@@ -549,3 +540,4 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 | Fecha | Cambio |
 |:------|:-------|
 | 2026-11-23 | Plan redactado. Evidencia verificada contra el código de ambos repos, el esquema y los volúmenes de la base de desarrollo (solo lectura) y `DESIGN.md`. Sin ejecutar |
+| 2026-11-23 | Owner responde las 5 decisiones (§12): sin filtro de inactivos (F1 eliminada, select «Estado» fuera de la UI), facetas estáticas, umbral de stock aparte, alcance P1 sin «Estado», filtros en la URL. Contrato y UI actualizados. Empieza la ejecución |
