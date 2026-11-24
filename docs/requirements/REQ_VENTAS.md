@@ -6,9 +6,9 @@
 |:--|:--|
 | Módulo | Ventas (POS, pedidos de mostrador, cuenta corriente, anulaciones) |
 | Código | VENTAS |
-| Versión | v0.2 |
+| Versión | v0.4 |
 | Estado | Borrador (backfill: el módulo existe y opera; este REQ formaliza lo vigente) |
-| Fecha | 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
+| Fecha | 2026-11-24 (v0.4) · 2026-11-20 (v0.3) · 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
 | Fuentes | Código y planes ejecutados (counter-orders 2026-09, monorol+descuentos+crédito 2026-09-09, vendor role 2026-09-06/07, BI drill-downs 2026-09-22), AGENTS.md |
 | Implementación | ✅ Operativa (BE/FE en producción dev; ver trazabilidad §11) |
 
@@ -43,7 +43,8 @@ la caja lo avisa antes de completar.
 **Cuenta corriente.** Una venta a crédito queda con fecha de vencimiento y saldo.
 Los pagos del cliente se aplican **de lo más viejo a lo más nuevo** (FIFO) — como
 una fila de deudas que se va atendiendo por orden de llegada. La ficha del cliente
-muestra saldo, vencidos y pagos aplicados.
+muestra saldo, vencidos y pagos aplicados. Si el cliente arrastra una deuda vencida
+hace más de un mes, el sistema se lo advierte al cajero cuando lo elige para vender.
 
 **Anulación.** Una venta mal hecha no se borra: se **anula**, pidiendo aprobación
 (a quien su rol lo permita). La anulación corre en la sucursal de la venta y queda
@@ -97,6 +98,7 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RF-VEN-016 | Activar o desactivar la venta a crédito con cuotas con un switch en Preferencias; apagada oculta el modo crédito del checkout y el editor de planes. El switch gobierna SOLO el plan de cuotas (RN-VEN-010): el crédito por cuenta corriente se controla por cliente (RF-VEN-018) | ✅ Operativa |
 | RF-VEN-017 | Configurar la mora por cuotas vencidas (% mensual sobre el saldo impago + días de gracia) desde Preferencias, con valores recomendados y edición propia; el detalle de venta informa la mora por cuota y la acumulada sin modificar el saldo | ✅ Operativa |
 | RF-VEN-018 | Candado de crédito por cliente: flag `credit_enabled` (default ON) que bloquea TODO crédito nuevo — plan de cuotas y cualquier venta que quede con saldo abierto ("dejar pendiente"); se edita desde la ficha del cliente con permiso `clients:manage_credit`, con banner y motivo en el wizard cuando el cliente está bloqueado | ✅ Operativa |
+| RF-VEN-019 | Al seleccionar un cliente en el wizard de nueva venta, si su cuenta corriente registra deuda vencida hace más de 30 días (saldo impago con vencimiento anterior a la fecha actual menos 30 días), el sistema muestra al cajero una advertencia con el monto vencido y los días del vencimiento más antiguo; la venta no se bloquea | ✅ Operativa |
 
 ## 7. Requerimientos no funcionales (RNF-…)
 
@@ -123,6 +125,7 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RN-VEN-009 | El schedule de cuotas es inmutable: el estado de cada cuota se deriva por lectura (cobertura FIFO del `paid_amount`); el plan solo aplica a una venta nueva PENDING sin pagos | Sin write-paths de pago que tocar; una venta no cambia de plan a mitad de camino |
 | RN-VEN-010 | El candado de crédito por cliente (RF-VEN-018) se edita solo con `clients:manage_credit` (ADMIN y ENCARGADO); el switch global `sales.credit_enabled` gobierna únicamente el plan de cuotas, no la cuenta corriente | El bloqueo de crédito lo mueven roles altos, no el mostrador; dos controles con semántica separada y documentada |
 | RN-VEN-011 | El flag por cliente nace ON (un deploy no convierte en bloqueados a toda la cartera activa); bloquea solo crédito NUEVO — la cobranza de lo ya adeudado (confirm-payment, cobros parciales, pagos a cuenta) sigue fluyendo igual; el límite `credit_limit` sigue siendo aviso, el candado es el flag | Continuidad comercial: bloquear ≠ congelar la cuenta |
+| RN-VEN-012 | La advertencia por mora (RF-VEN-019) es informativa: no bloquea la venta ni el crédito nuevo (el único bloqueo de crédito sigue siendo `credit_enabled`, RF-VEN-018); el umbral usa los tramos de aging fijos — vencida hace más de 30 días equivale a los tramos 31–60, 61–90 y más de 90 — y se evalúa a nivel cliente (todas las sucursales), igual que la cuenta corriente | La mora es informativa (MOD-04): bloquear por mora castigaría al cliente y congelaría la cobranza (RN-VEN-011: bloquear ≠ congelar) |
 
 ## 9. Preguntas frecuentes
 
@@ -170,6 +173,7 @@ de la venta avanza a la primera cuota impaga, así el aging muestra la verdad.
 | Tests | Suite FE 1104/1104 (2026-09-22); E2E counter-orders como gate de SQL real |
 | REQ relacionados | REQ_BIPACK (BI sobre ventas) · REQ_DEPLOY (ventas por sucursal en la red de la instalación) |
 | Crédito con cuotas (v0.2) | Migración `20261106204859_sale_credit_installments`; BE `apply_sale_credit_plan` + `GET /sale/credit-plans`; FE dominio `creditPlan.ts`, modo crédito en CollectionStep, schedule en /cobros-ventas/:id; test integración `sale_credit_installments_test.go` |
+| Alerta mora al cajero (v0.4) | BE sin cambios: consume `GET /api/v1/clients/{id}/credit` (vista `v_client_credit_balance`, gate `clients:read`); FE dominio `src/domain/sale/creditOverdue.ts` + hook `useClientOverdueDebt` + banner `client-step-overdue-alert` en ClientStep; tests `creditOverdue.test.ts` y `ClientStep.overdueAlert.test.tsx` |
 
 ## 12. Historia de cambios
 
@@ -178,3 +182,4 @@ de la venta avanza a la primera cuota impaga, así el aging muestra la verdad.
 | v0.1 | 2026-09-22 | Borrador inicial de backfill (módulo existente): formaliza POS, pedidos de mostrador, crédito FIFO y anulaciones | renpereiradx + agente |
 | v0.2 | 2026-11-06 | Ventas a crédito con cuotas: RF-VEN-013..015 + RN-VEN-007..009 (recargo total por tabla configurable, schedule inmutable con estado FIFO derivado) | renpereiradx + agente |
 | v0.3 | 2026-11-20 | Candado de crédito por cliente: RF-VEN-018 + RN-VEN-010/011 (flag default ON que bloquea cuotas y saldo abierto; edición ADMIN/ENCARGADO vía `clients:manage_credit`; cobranza intacta). RF-VEN-016 aclarado: el switch global gobierna solo cuotas. Fixes: switch server-side (409 CREDIT_SALES_DISABLED) y payment-status alineado al trigger (pagos a cuenta) | renpereiradx + agente |
+| v0.4 | 2026-11-24 | Alerta de mora al cajero: RF-VEN-019 + RN-VEN-012 (al elegir cliente en el wizard, advertencia con monto y antigüedad si su deuda está vencida hace más de 30 días; solo informa, no bloquea; evaluación a nivel cliente con tramos de aging fijos). Sin cambios de backend | renpereiradx + agente |
