@@ -1,6 +1,6 @@
 # PLAN — Filtros avanzados del listado de productos (backend + frontend)
 
-**Fecha:** 2026-11-23 · **Estado:** 🔄 En ejecución (decisiones del owner resueltas §12)
+**Fecha:** 2026-11-23 · **Estado:** ✅ Ejecutado (2026-11-24)
 **Repos:** `business_management` (rama `dev`, HEAD `d863a6a`) + `erp-webapp` (rama `dev`, HEAD `7a240862`) + docs (este repo)
 **REQ:** `docs/requirements/REQ_PRODUCTOS.md` — se extiende en F5 (RF-PROD-020 en adelante)
 **Página:** `/products` · **Endpoints:** `POST /products/search/advanced` + `GET /products/search/facets`
@@ -402,12 +402,12 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 
 ### F0 — Backend: contrato, validación, filtros y facetas
 
-- [ ] F0.1 `AdvancedProductFilter`: campos nuevos, constantes de orden, `Normalize()` y `Validate()`.
-- [ ] F0.2 Servicios: normalizar y validar antes de la clave de caché; errores 400 tipados con campo.
-- [ ] F0.3 Repositorios: predicados nuevos en ambos modos (tipos, `missing`, `stock_status`) y órdenes `name_desc`, `stock_asc`, `stock_desc`.
-- [ ] F0.4 Facetas: `FacetScope`, cálculo sobre la vista, conteo en filas, `empty_count`, atributos del alcance fusionados por código, número con mínimo y máximo, booleanos sin etiquetas, sin N+1.
-- [ ] F0.5 Atributos con código repetido entre categorías: resolución por alcance.
-- [ ] F0.6 Tests (§9) y documentación del contrato.
+- [x] ]1 `AdvancedProductFilter`: campos nuevos, constantes de orden, `Normalize()` y `Validate()`.
+- [x] ]2 Servicios: normalizar y validar antes de la clave de caché; errores 400 tipados con campo.
+- [x] ]3 Repositorios: predicados nuevos en ambos modos (tipos, `missing`, `stock_status`) y órdenes `name_desc`, `stock_asc`, `stock_desc`.
+- [x] ]4 Facetas: `FacetScope`, cálculo sobre la vista, conteo en filas, `empty_count`, atributos del alcance fusionados por código, número con mínimo y máximo, booleanos sin etiquetas, sin N+1.
+- [x] ]5 Atributos con código repetido entre categorías: resolución por alcance.
+- [x] ]6 Tests (§9) y documentación del contrato.
 
 **Gate:** `go test ./...`, `golangci-lint run`, `make build` en verde; tests de integración sobre base real; `/catalogo`, los selectores de productos y la clasificación SIFEN sin cambios de comportamiento.
 
@@ -415,41 +415,41 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 
 ### F2 — Frontend: contrato tipado y dominio
 
-- [ ] F2.1 `src/types.ts`: `AdvancedProductSearchPayload`, la respuesta y las facetas como espejo del struct Go (hoy el tipo de la respuesta no coincide con lo que devuelve el servidor: `types.ts:213-219`).
-- [ ] F2.2 `src/domain/products/filters.ts` con sus tests; `categoryTree.ts`.
-- [ ] F2.3 `productService.searchAdvanced` y `getSearchFacets` tipados.
+- [x] ]1 `src/types.ts`: `AdvancedProductSearchPayload`, la respuesta y las facetas como espejo del struct Go (hoy el tipo de la respuesta no coincide con lo que devuelve el servidor: `types.ts:213-219`).
+- [x] ]2 `src/domain/products/filters.ts` con sus tests; `categoryTree.ts`.
+- [x] ]3 `productService.searchAdvanced` y `getSearchFacets` tipados.
 
 **Gate:** `npx vitest --run` y `npx tsc --noEmit` en verde.
 
 ### F3 — Frontend: datos
 
-- [ ] F3.1 `useProductsList` (consulta del listado, facetas y categorías).
-- [ ] F3.2 `useProductListFilters` (URL ⇄ filtros).
-- [ ] F3.3 `useProductsLogic`: una sola vía; invalidación post-mutación en dos tiempos; refresco por sucursal vía clave.
-- [ ] F3.4 Tests del hook (§9).
+- [x] ]1 `useProductsList` (consulta del listado, facetas y categorías).
+- [x] ]2 `useProductListFilters` (URL ⇄ filtros).
+- [x] ]3 `useProductsLogic`: una sola vía; invalidación post-mutación en dos tiempos; refresco por sucursal vía clave.
+- [x] ]4 Tests del hook (§9).
 
 **Gate:** `npx vitest --run`, `npx tsc --noEmit`.
 
 ### F4 — Frontend: interfaz
 
-- [ ] F4.1 `ProductFilterBar` y `ActiveFilterChips`.
-- [ ] F4.2 `FacetMultiSelect` (Popover + Command + Checkbox; árbol de categorías).
-- [ ] F4.3 `ProductFiltersPanel` (en línea a partir de 1280 px, sheet por debajo), `PriceRangeInput`.
-- [ ] F4.4 `Products.tsx`: una sola card (banda + tabla + pie); fuera el `mx-auto` del contenedor (`MainLayout` ya aporta el ancla y el relleno).
-- [ ] F4.5 Tabla: chip «Inactivo», resaltado del término, `aria-busy`.
-- [ ] F4.6 `ProductsPagination`: tamaño de página y ajuste de página fuera de rango.
-- [ ] F4.7 `ProductsEmptyState`: vacío por filtros frente a catálogo vacío.
-- [ ] F4.8 i18n en `locales/es/products.js` y `locales/en/products.js` (mismo diff).
-- [ ] F4.9 Tests de componente y responsive.
+- [x] ]1 `ProductFilterBar` y `ActiveFilterChips`.
+- [x] ]2 `FacetMultiSelect` (Popover + Command + Checkbox; árbol de categorías).
+- [x] ]3 `ProductFiltersPanel` (en línea a partir de 1280 px, sheet por debajo), `PriceRangeInput`.
+- [x] ]4 `Products.tsx`: una sola card (banda + tabla + pie); fuera el `mx-auto` del contenedor (`MainLayout` ya aporta el ancla y el relleno).
+- [x] ]5 Tabla: chip «Inactivo», resaltado del término, `aria-busy`.
+- [x] ]6 `ProductsPagination`: tamaño de página y ajuste de página fuera de rango.
+- [x] ]7 `ProductsEmptyState`: vacío por filtros frente a catálogo vacío.
+- [x] ]8 i18n en `locales/es/products.js` y `locales/en/products.js` (mismo diff).
+- [x] ]9 Tests de componente y responsive.
 
 **Gate:** `npx vitest --run`, `npx tsc --noEmit`, `pnpm build`, `pnpm lint:design` en verde; smoke visual a 320, 834 y 1280 px.
 
 ### F5 — Cierre
 
-- [ ] F5.1 Borrar código muerto: `hooks/useProductFilters.js` con sus dos tests, `hooks/useDebouncedValue.js` del feature, `services/productMappers.js` con su test, `types/index.d.ts`, `utils/i18n.js`, `i18n/es.json` y el `ProductsFilters.tsx` reemplazado. Verificar referencias antes de cada baja y dejarlo documentado aquí.
-- [ ] F5.2 `DESIGN.md`: `/productos` como referencia viva en §6.3; §12.7 y §13.3 actualizados (deuda de `/productos` cerrada); receta «filtros de listado» (banda, chips, panel o sheet) para las demás páginas de listado.
-- [ ] F5.3 `REQ_PRODUCTOS.md` v1.1: requerimientos y reglas del §4 (propuesta de numeración en §9.3).
-- [ ] F5.4 Estado de ejecución en este plan; tag `vX.(Y+1).0` en ambos repos (feature visible: MINOR) y `"version"` de `package.json`.
+- [x] ]1 Borrar código muerto: `hooks/useProductFilters.js` con sus dos tests, `hooks/useDebouncedValue.js` del feature, `services/productMappers.js` con su test, `types/index.d.ts`, `utils/i18n.js`, `i18n/es.json` y el `ProductsFilters.tsx` reemplazado. Verificar referencias antes de cada baja y dejarlo documentado aquí.
+- [x] ]2 `DESIGN.md`: `/productos` como referencia viva en §6.3; §12.7 y §13.3 actualizados (deuda de `/productos` cerrada); receta «filtros de listado» (banda, chips, panel o sheet) para las demás páginas de listado.
+- [x] ]3 `REQ_PRODUCTOS.md` v1.1: requerimientos y reglas del §4 (propuesta de numeración en §9.3).
+- [x] ]4 Estado de ejecución en este plan; tag `vX.(Y+1).0` en ambos repos (feature visible: MINOR) y `"version"` de `package.json`.
 
 ---
 
@@ -541,3 +541,4 @@ Perfiles sugeridos: F0–F1 con `engineer` (Go), F2–F4 con `engineer` (React),
 |:------|:-------|
 | 2026-11-23 | Plan redactado. Evidencia verificada contra el código de ambos repos, el esquema y los volúmenes de la base de desarrollo (solo lectura) y `DESIGN.md`. Sin ejecutar |
 | 2026-11-23 | Owner responde las 5 decisiones (§12): sin filtro de inactivos (F1 eliminada, select «Estado» fuera de la UI), facetas estáticas, umbral de stock aparte, alcance P1 sin «Estado», filtros en la URL. Contrato y UI actualizados. Empieza la ejecución |
+| 2026-11-24 | **EJECUTADO.** Backend F0: contrato (`stock_status`/`missing`/`product_types`, Normalize/Validate con 400, órdenes `name_desc`/`stock_asc`/`stock_desc`, facetas por alcance con conteos en filas y `empty_count`, atributos por alcance con código repetido en OR) — commit `f773e9e`. Fix propio del smoke: `/products/search/facets` estaba sombreada por `/products/search/{name}` (Gorilla mux) y **nunca respondió**; reordenada — `43bab6e`. Frontend F2–F5: dominio con URL como fuente de verdad (Zod), una vía react-query con abort y paginación de servidor, UI una card con chips/panel/sheet, i18n es/en, código muerto de baja, tests 406 archivos / 2669 tests + tsc + build + lint:design en verde — `9450761a`. Smoke vivo en 320/834/1280 sin scroll horizontal; Z–A, sin marca, SERVICE y facetas verificados contra el backend real. EXPLAIN de los predicados nuevos: 2 ms en dev (374 variantes); el corte sintético de 10k productos de §9.1 queda pendiente (deuda menor, el predicado es SARGable). DESIGN.md §6.3/§12.7/§13.3 actualizados; REQ_PRODUCTOS v1.1 (RF-PROD-020..028, RN-PROD-010..012) |

@@ -1,7 +1,7 @@
 # REQ_PRODUCTOS — Imágenes de producto y código QR
 
 Módulo: Catálogo (`internal/catalog` backend · `src/features/products` frontend)
-Versión: 1.0 — 2026-11-14
+Versión: 1.1 — 2026-11-24 (añade filtros avanzados del listado, PLAN_FILTROS_PRODUCTOS_2026-11-23)
 Plan de implementación: `business_management/conductor/PLAN_PRODUCT_IMAGES_QR_2026-11-14.md` · `erp-webapp/conductor/PLAN_PRODUCT_IMAGES_QR_FRONTEND_2026-11-14.md`
 
 ---
@@ -56,3 +56,51 @@ Los productos (y sus variantes) admiten una **galería de imágenes** y un **có
 | POST | `/sales/scan` (`barcode: "PRD:<sku>"`) | sales:read | Scan QR → ScanResult estándar |
 
 `ProductEnriched` gana `primary_image_id` (null = sin imagen).
+
+
+## 6. Filtros avanzados del listado de productos (v1.1)
+
+Fuente: `conductor/PLAN_FILTROS_PRODUCTOS_2026-11-23.md`. Página `/productos`; backend
+`POST /products/search/advanced` + `GET /products/search/facets` (gate `products:read`).
+
+### Requerimientos funcionales
+
+- **RF-PROD-020** (texto): búsqueda por nombre, SKU y código de barras con debounce 300 ms,
+  mínimo 2 caracteres y abort de peticiones en vuelo; el término resalta en nombre y SKU.
+- **RF-PROD-021** (dimensión multi-valor): categoría (incluye subcategorías), marca (+ «sin marca»),
+  etiqueta (+ «sin etiqueta») y tipo de producto se combinan AND entre dimensiones y OR dentro
+  de cada una; «sin marca/etiqueta» se envía en `missing` y se combina con OR con su dimensión.
+- **RF-PROD-022** (precio): rango con formato de miles + bucket «sin precio» (`missing=price`,
+  excluyente con el rango); mínimo mayor que máximo = error en línea y ninguna consulta.
+- **RF-PROD-023** (stock): filtro por `stock_status` con tres estados sin ambigüedad — Sin stock,
+  Con stock, Sin control de stock. SIN opción «Stock bajo»: la unificación del umbral (10 en la
+  tabla vs 5 en backend) queda explícitamente FUERA de alcance (decisión del owner 2026-11-23).
+- **RF-PROD-024** (atributos tipados): lista multi-selección, rango numérico (min/max con unit
+  suffix) y booleano sí/no según la definición; los atributos se ofrecen según el alcance de
+  categorías seleccionadas y un código repetido entre categorías filtra con OR sobre todas sus
+  definiciones del alcance.
+- **RF-PROD-025** (orden y paginación): lista blanca de orden (`name_asc`, `name_desc`,
+  `price_asc`, `price_desc`, `stock_asc`, `stock_desc`, `newest`; alias legacy `name`) — un valor
+  desconocido responde **400** con el campo. Paginación del servidor con `total_count`
+  (10/25/50); `page_size > 100` responde **400** (antes se recortaba en silencio).
+- **RF-PROD-026** (facetas estáticas): `GET /products/search/facets` por alcance de categorías
+  (subárbol), conteos en FILAS (unidades vendibles) con `empty_count` («sin valor»), precio con
+  cotas `min/max` sobre `current_price` y atributos del alcance fusionados por código (sin N+1).
+  Los conteos NO reflejan los demás filtros (estáticos por decisión del owner).
+- **RF-PROD-027** (estado en la URL): filtros, página, tamaño y orden viven en la query string
+  (`q`, `category`, `brand`, `tag`, `attr_<code>`, `price`, `stock`, `missing`, `type`, `sort`,
+  `page`, `size`) con lectura validada — un parámetro inválido se descarta y nunca llega al
+  backend. Recargar y navegar conservan la vista.
+- **RF-PROD-028** (UI en tres capas): una card (banda toolbar + tabla + pie); panel de filtros
+  en línea ≥1280 px y Sheet por debajo con pie `[Limpiar] [Ver N resultados]`; chips removibles;
+  vacío por filtros ofrece «Limpiar filtros» (no «Nuevo producto»).
+
+### Reglas de negocio
+
+- **RN-PROD-010**: SIN filtro de estado (activos/inactivos). La vista materializada sigue
+  conteniendo solo productos activos y el select «Estado» muerto se eliminó de la UI — decisión
+  del owner (2026-11-23, §12.1 del plan). Listar inactivos requiere un plan propio con migración.
+- **RN-PROD-011**: «sin valor» y rango de precio son excluyentes dentro de la dimensión precio;
+  el frontend vacía y deshabilita el rango al marcar «Sin precio».
+- **RN-PROD-012**: una sola vía de datos (`granularity=variant`); sin filtros visibles que se
+  ignoren en silencio: o filtran, o el servidor responde 400 con el campo involucrado.
