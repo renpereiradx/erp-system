@@ -6,9 +6,9 @@
 |:--|:--|
 | Módulo | Ventas (POS, pedidos de mostrador, cuenta corriente, anulaciones) |
 | Código | VENTAS |
-| Versión | v0.4 |
+| Versión | v0.5 |
 | Estado | Borrador (backfill: el módulo existe y opera; este REQ formaliza lo vigente) |
-| Fecha | 2026-11-24 (v0.4) · 2026-11-20 (v0.3) · 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
+| Fecha | 2026-11-25 (v0.5) · 2026-11-24 (v0.4) · 2026-11-20 (v0.3) · 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
 | Fuentes | Código y planes ejecutados (counter-orders 2026-09, monorol+descuentos+crédito 2026-09-09, vendor role 2026-09-06/07, BI drill-downs 2026-09-22), AGENTS.md |
 | Implementación | ✅ Operativa (BE/FE en producción dev; ver trazabilidad §11) |
 
@@ -92,7 +92,7 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RF-VEN-010 | Historial de ventas con filtros server-side (fecha, usuario, sucursal, estado) y paginación real | ✅ Operativa |
 | RF-VEN-011 | Imprimir ticket desde el navegador (render FE, contrato renderTicket) | ✅ Operativa |
 | RF-VEN-012 | Emitir comprobante electrónico SIFEN por venta | ⏳ Pendiente (certificado del cliente) |
-| RF-VEN-013 | Vender a crédito con cuotas: el % de interés (recargo total) se define por tabla según la cantidad de cuotas; el interés suma al total de la venta | ✅ Operativa |
+| RF-VEN-013 | Vender a crédito con cuotas: el % de interés (recargo total) se define por tabla según la cantidad de cuotas; el interés suma al total de la venta. El wizard de venta ofrece la elección contado/crédito desde su apertura (control visible en todos los pasos); con crédito el paso Pago se omite (la venta financiada nace sin pagos) y el último paso pasa a ser la elección del plan; el panel del carrito informa el recargo y el total financiado | ✅ Operativa |
 | RF-VEN-014 | Ver el plan de cuotas de una venta (número, vencimiento, monto, estado) con el estado de cada cuota derivado FIFO del saldo pagado | ✅ Operativa |
 | RF-VEN-015 | Configurar los planes de cuotas (cantidad → % recargo) desde Preferencias del negocio: tablas recomendadas y nombre para la tabla propia; se guarda vía settings sin deploy | ✅ Operativa |
 | RF-VEN-016 | Activar o desactivar la venta a crédito con cuotas con un switch en Preferencias; apagada oculta el modo crédito del checkout y el editor de planes. El switch gobierna SOLO el plan de cuotas (RN-VEN-010): el crédito por cuenta corriente se controla por cliente (RF-VEN-018) | ✅ Operativa |
@@ -143,10 +143,13 @@ El primero gana; el segundo recibe "ya reclamado" (409) sin romper nada.
 Según su política de rol (tope configurado); encima del tope, solo un administrador.
 
 **¿Cómo funciona la venta en cuotas?**
-Se elige el plan en el último paso del wizard (p. ej. 6 cuotas +10%). El interés
-suma al total (quedan columnas propias para descontarlo en reportes) y cada cuota
-vence mes a mes. Los cobros se aplican primero a la cuota más vieja; el vencimiento
-de la venta avanza a la primera cuota impaga, así el aging muestra la verdad.
+El wizard de venta muestra desde su apertura el control Contado | Crédito; al elegir
+Crédito se preselecciona el primer plan y el paso Pago se omite (la venta financiada
+nace sin pagos): el último paso es el plan (p. ej. 6 cuotas +10%) y el carrito
+informa el recargo y el total financiado. El interés suma al total (quedan columnas
+propias para descontarlo en reportes) y cada cuota vence mes a mes. Los cobros se
+aplican primero a la cuota más vieja; el vencimiento de la venta avanza a la primera
+cuota impaga, así el aging muestra la verdad.
 
 ## 10. Glosario
 
@@ -172,7 +175,7 @@ de la venta avanza a la primera cuota impaga, así el aging muestra la verdad.
 | Dominio FE | `src/domain/sale/calculations/`, `src/domain/purchase/pricing/`; features `src/features/sales/`, `src/features/transfers/` |
 | Tests | Suite FE 1104/1104 (2026-09-22); E2E counter-orders como gate de SQL real |
 | REQ relacionados | REQ_BIPACK (BI sobre ventas) · REQ_DEPLOY (ventas por sucursal en la red de la instalación) |
-| Crédito con cuotas (v0.2) | Migración `20261106204859_sale_credit_installments`; BE `apply_sale_credit_plan` + `GET /sale/credit-plans`; FE dominio `creditPlan.ts`, modo crédito en CollectionStep, schedule en /cobros-ventas/:id; test integración `sale_credit_installments_test.go` |
+| Crédito con cuotas (v0.2) | Migración `20261106204859_sale_credit_installments`; BE `apply_sale_credit_plan` + `GET /sale/credit-plans`; FE dominio `creditPlan.ts`, modo crédito en CollectionStep, schedule en /cobros-ventas/:id; test integración `sale_credit_installments_test.go`. (v0.5: el modo se elige desde el header del wizard — `SaleCheckoutWizard` estado elevado `creditInstallments`, `CollectionStep` controlado; plan `conductor/PLAN_VENTA_MODO_DESDE_INICIO_2026-11-25.md`) |
 | Alerta mora al cajero (v0.4) | BE sin cambios: consume `GET /api/v1/clients/{id}/credit` (vista `v_client_credit_balance`, gate `clients:read`); FE dominio `src/domain/sale/creditOverdue.ts` + hook `useClientOverdueDebt` + banner `client-step-overdue-alert` en ClientStep; tests `creditOverdue.test.ts` y `ClientStep.overdueAlert.test.tsx` |
 
 ## 12. Historia de cambios
@@ -183,3 +186,4 @@ de la venta avanza a la primera cuota impaga, así el aging muestra la verdad.
 | v0.2 | 2026-11-06 | Ventas a crédito con cuotas: RF-VEN-013..015 + RN-VEN-007..009 (recargo total por tabla configurable, schedule inmutable con estado FIFO derivado) | renpereiradx + agente |
 | v0.3 | 2026-11-20 | Candado de crédito por cliente: RF-VEN-018 + RN-VEN-010/011 (flag default ON que bloquea cuotas y saldo abierto; edición ADMIN/ENCARGADO vía `clients:manage_credit`; cobranza intacta). RF-VEN-016 aclarado: el switch global gobierna solo cuotas. Fixes: switch server-side (409 CREDIT_SALES_DISABLED) y payment-status alineado al trigger (pagos a cuenta) | renpereiradx + agente |
 | v0.4 | 2026-11-24 | Alerta de mora al cajero: RF-VEN-019 + RN-VEN-012 (al elegir cliente en el wizard, advertencia con monto y antigüedad si su deuda está vencida hace más de 30 días; solo informa, no bloquea; evaluación a nivel cliente con tramos de aging fijos). Sin cambios de backend | renpereiradx + agente |
+| v0.5 | 2026-11-25 | RF-VEN-013 UX: elección contado/crédito desde la apertura del wizard (control visible en todos los pasos), paso Pago omitido en crédito, carrito con recargo y total financiado, fila "IVA incluido" (precios con IVA). Solo frontend | renpereiradx + agente |
