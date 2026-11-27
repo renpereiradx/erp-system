@@ -1,6 +1,6 @@
 # PLAN — Órdenes guardadas en ventas y compras: autoguardado en servidor + menú superior (backend + frontend)
 
-**Fecha:** 2026-11-27 · **Estado:** 📋 Activo — sin ejecutar (mecanismo recomendado; ejecutar tras resolver O1-O6 del §16)
+**Fecha:** 2026-11-27 · **Estado:** ✅ Ejecutado (2026-11-27, v1.9.0). F0-F6 completos; O1-O6 resueltas según recomendación (solo órdenes propias, tope 20/30 días, Limpiar carrito como hoy, añadir también en /productos, sin compras desde catálogo, aviso nativo solo con cobro en vuelo). Commits: BE c9ebcfd · FE 04fc3332/b4b2ed65/843d39fd/4dd50056/14455be8. Smoke: 1-9 HTTP, 10-12 y 14-16 navegador; 13 (corte de red en vivo) cubierto por tests T3 del motor. La lista sin paginación (§5.3) es la única desviación menor: tope 20 la hace innecesaria
 **Repos:** `business_management` (rama `dev`, HEAD `1901a36`) + `erp-webapp` (rama `dev`, HEAD `5a6978ed`) + docs (este repo)
 **REQ:** `docs/requirements/REQ_VENTAS.md` — se extiende en F6 (RF-VEN-020 en adelante, RN-VEN-013)
 **Páginas:** `/ventas` · `/compras` · barra superior del shell · `/catalogo` · `/pedidos`

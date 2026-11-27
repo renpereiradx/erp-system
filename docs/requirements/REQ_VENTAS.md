@@ -6,9 +6,9 @@
 |:--|:--|
 | Módulo | Ventas (POS, pedidos de mostrador, cuenta corriente, anulaciones) |
 | Código | VENTAS |
-| Versión | v0.5 |
+| Versión | v0.6 |
 | Estado | Borrador (backfill: el módulo existe y opera; este REQ formaliza lo vigente) |
-| Fecha | 2026-11-25 (v0.5) · 2026-11-24 (v0.4) · 2026-11-20 (v0.3) · 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
+| Fecha | 2026-11-27 (v0.6) · 2026-11-25 (v0.5) · 2026-11-24 (v0.4) · 2026-11-20 (v0.3) · 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
 | Fuentes | Código y planes ejecutados (counter-orders 2026-09, monorol+descuentos+crédito 2026-09-09, vendor role 2026-09-06/07, BI drill-downs 2026-09-22), AGENTS.md |
 | Implementación | ✅ Operativa (BE/FE en producción dev; ver trazabilidad §11) |
 
@@ -99,6 +99,7 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RF-VEN-017 | Configurar la mora por cuotas vencidas (% mensual sobre el saldo impago + días de gracia) desde Preferencias, con valores recomendados y edición propia; el detalle de venta informa la mora por cuota y la acumulada sin modificar el saldo | ✅ Operativa |
 | RF-VEN-018 | Candado de crédito por cliente: flag `credit_enabled` (default ON) que bloquea TODO crédito nuevo — plan de cuotas y cualquier venta que quede con saldo abierto ("dejar pendiente"); se edita desde la ficha del cliente con permiso `clients:manage_credit`, con banner y motivo en el wizard cuando el cliente está bloqueado | ✅ Operativa |
 | RF-VEN-019 | Al seleccionar un cliente en el wizard de nueva venta, si su cuenta corriente registra deuda vencida hace más de 30 días (saldo impago con vencimiento anterior a la fecha actual menos 30 días), el sistema muestra al cajero una advertencia con el monto vencido y los días del vencimiento más antiguo; la venta no se bloquea | ✅ Operativa |
+| RF-VEN-020 | Órdenes guardadas (carritos en el servidor): el carrito de /ventas y /compras se guarda automáticamente en el servidor por operador y sucursal — salir de la página por cualquier camino (menú, atrás, cambio de sucursal, F5, cierre de pestaña, otra terminal) no pregunta ni avisa, y al volver la orden sigue intacta. El menú superior "Órdenes guardadas" lista las propias (pestañas Ventas/Compras, la en curso primera), abre con deep link y elimina con confirmación. Revalidación al abrir: precio vigente en líneas sin precio modificado (con aviso), stock, cliente/proveedor y estado del pedido enlazado, con avisos; lo no disponible marca la línea y bloquea el cobro hasta corregirlo. Tope 20 órdenes por tipo y sucursal, retención 30 días. "Añadir a orden" desde el catálogo y la ficha de producto; "Guardar como orden" desde /pedidos (el pedido queda OPEN; el claim se toma al abrir el wizard y se libera al cerrarlo sin quitar ítems). El cierre contra el cobro es atómico: cobrar o registrar la compra elimina la orden en la misma transacción | ✅ Operativa |
 
 ## 7. Requerimientos no funcionales (RNF-…)
 
@@ -126,6 +127,7 @@ del POS · multi-moneda (el precio opera en guaraníes).
 | RN-VEN-010 | El candado de crédito por cliente (RF-VEN-018) se edita solo con `clients:manage_credit` (ADMIN y ENCARGADO); el switch global `sales.credit_enabled` gobierna únicamente el plan de cuotas, no la cuenta corriente | El bloqueo de crédito lo mueven roles altos, no el mostrador; dos controles con semántica separada y documentada |
 | RN-VEN-011 | El flag por cliente nace ON (un deploy no convierte en bloqueados a toda la cartera activa); bloquea solo crédito NUEVO — la cobranza de lo ya adeudado (confirm-payment, cobros parciales, pagos a cuenta) sigue fluyendo igual; el límite `credit_limit` sigue siendo aviso, el candado es el flag | Continuidad comercial: bloquear ≠ congelar la cuenta |
 | RN-VEN-012 | La advertencia por mora (RF-VEN-019) es informativa: no bloquea la venta ni el crédito nuevo (el único bloqueo de crédito sigue siendo `credit_enabled`, RF-VEN-018); el umbral usa los tramos de aging fijos — vencida hace más de 30 días equivale a los tramos 31–60, 61–90 y más de 90 — y se evalúa a nivel cliente (todas las sucursales), igual que la cuenta corriente | La mora es informativa (MOD-04): bloquear por mora castigaría al cliente y congelaría la cobranza (RN-VEN-011: bloquear ≠ congelar) |
+| RN-VEN-013 | La orden guardada NO es un documento: no toca stock, caja ni cuenta corriente, no tiene numeración y es privada del operador que la creó (otro usuario no la ve ni por id — responde 404; sin permiso nuevo: cuelga de sales:*/purchases:*). El servidor es la fuente de verdad y el diario local del navegador solo cubre cortes de red; nunca viajan datos de cobro (monto recibido, caja, notas del wizard). Sin diálogo de salida: el carrito con autoguardado es la excepción a la confirmación de salida (DESIGN.md §14.3.3); el aviso nativo del navegador queda solo mientras hay un cobro en vuelo | Una "orden zombi" que permita cobrar dos veces es un riesgo de dinero: el cierre atómico en la tx del cobro lo hace imposible |
 
 ## 9. Preguntas frecuentes
 
@@ -157,6 +159,8 @@ cuota impaga, así el aging muestra la verdad.
 |:--|:--|
 | POS | Punto de venta: la pantalla de cobro del sistema |
 | Pedido de mostrador (counter order) | Venta pendiente con código QR que se cobra después en caja |
+| Orden guardada (saved order) | Carrito de venta o compra guardado en el servidor por el operador; NO es un pedido ni una venta pendiente — no toca stock ni caja y se edita con libertad hasta cobrarse |
+| Diario local | Copia del carrito en el navegador, escrita en el acto, que sobrevive cortes de red; se borra al cerrar sesión |
 | TTL | Tiempo de vida: cuánto dura algo antes de vencer (72 h para pedidos) |
 | FIFO | Primero entra, primero sale: se paga primero la deuda más vieja |
 | Cuenta corriente | Vender hoy y cobrar después, con vencimientos y saldo |
@@ -187,3 +191,4 @@ cuota impaga, así el aging muestra la verdad.
 | v0.3 | 2026-11-20 | Candado de crédito por cliente: RF-VEN-018 + RN-VEN-010/011 (flag default ON que bloquea cuotas y saldo abierto; edición ADMIN/ENCARGADO vía `clients:manage_credit`; cobranza intacta). RF-VEN-016 aclarado: el switch global gobierna solo cuotas. Fixes: switch server-side (409 CREDIT_SALES_DISABLED) y payment-status alineado al trigger (pagos a cuenta) | renpereiradx + agente |
 | v0.4 | 2026-11-24 | Alerta de mora al cajero: RF-VEN-019 + RN-VEN-012 (al elegir cliente en el wizard, advertencia con monto y antigüedad si su deuda está vencida hace más de 30 días; solo informa, no bloquea; evaluación a nivel cliente con tramos de aging fijos). Sin cambios de backend | renpereiradx + agente |
 | v0.5 | 2026-11-25 | RF-VEN-013 UX: elección contado/crédito desde la apertura del wizard (control visible en todos los pasos), paso Pago omitido en crédito, carrito con recargo y total financiado, fila "IVA incluido" (precios con IVA). Solo frontend | renpereiradx + agente |
+| v0.6 | 2026-11-27 | Órdenes guardadas: RF-VEN-020 + RN-VEN-013 (autoguardado en servidor por operador y sucursal, sin diálogo de salida, menú superior con pestañas, revalidación al abrir con avisos, cierre atómico contra el cobro, añadir desde catálogo/ficha y guardar desde /pedidos, tope 20 y retención 30 días). Reemplaza el borrador localStorage (8c2807e5, 2026-10-12). Backend: tabla transactions.saved_orders + contexto savedorder; frontend: motor de autoguardado + menú + modales | renpereiradx + agente |

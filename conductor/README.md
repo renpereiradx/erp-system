@@ -15,7 +15,7 @@ frontend a la vez.
 | `PLAN_BI_PACK_PREMIUM.md` | ✅ Cerrado F0-F6 (2026-09-21, BE `9dd9942`/`146172c`, FE `b3ab4eb`/`26178ff`, auditado). **Se conserva como doc vivo**: sus ADR-1..7 los citan comentarios del código y `docs/REQ_BIPACK_LICENCIAMIENTO_BI.md`. |
 | `PLAN_BUSQUEDA_VARIANTES_PLANAS.md` | 📋 **Activo**: variantes como productos independientes en la búsqueda de compras, ventas, pedidos y catálogo. |
 | `PLAN_PRECIO_HERENCIA_VARIANTES_2026-11-25.md` | 📋 **Activo, sin ejecutar**: el precio del producto es el de todas sus variantes por defecto; el precio propio es una excepción. F0-F3 aprobados; F4 depende de D2 (compras) y D3 (producto base vendible) queda para discutir aparte. |
-| `PLAN_ORDENES_GUARDADAS_2026-11-27.md` | 📋 **Activo, sin ejecutar**: órdenes guardadas de venta y compra, autoguardadas en el servidor (diario local como red de seguridad) y accesibles desde un menú en la barra superior; salir de `/ventas` y `/compras` sin diálogo; añade ítems desde `/catalogo` y `/pedidos`. Ejecutar tras resolver O1-O6. |
+| `PLAN_ORDENES_GUARDADAS_2026-11-27.md` | ✅ **EJECUTADO (v1.9.0, 2026-11-27)**: F0-F6 completos — BE `internal/savedorder` + tabla + cierre atómico (BE c9ebcfd), FE motor de autoguardado + sin diálogo (04fc3332, b4b2ed65), menú superior (843d39fd), pedidos→orden con claim D7 (4dd50056), catálogo/ficha→orden (14455be8). O1-O6 según recomendación. Smoke 1-9 HTTP + 10-12/14-16 navegador. REQ_VENTAS v0.6 (RF-VEN-020, RN-VEN-013). |
 | `PLAN_PEDIDOS_MOSTRADOR_VENDEDOR_CAJA.md` | 🔄 FASE 5 pendiente (ver plan). |
 | `PLAN_CATALOGO_VENDEDOR.md` | 🔄 FASE 3 opcional (integración con `/pedidos`). |
 | `PLAN_MONOROL_DESCUENTOS_CREDITO_CLIENTE.md` | 🔄 A0 prod audit pendiente (deploy blocker). |
