@@ -15,6 +15,7 @@ frontend a la vez.
 | `PLAN_BI_PACK_PREMIUM.md` | ✅ Cerrado F0-F6 (2026-09-21, BE `9dd9942`/`146172c`, FE `b3ab4eb`/`26178ff`, auditado). **Se conserva como doc vivo**: sus ADR-1..7 los citan comentarios del código y `docs/REQ_BIPACK_LICENCIAMIENTO_BI.md`. |
 | `PLAN_BUSQUEDA_VARIANTES_PLANAS.md` | 📋 **Activo**: variantes como productos independientes en la búsqueda de compras, ventas, pedidos y catálogo. |
 | `PLAN_PRECIO_HERENCIA_VARIANTES_2026-11-25.md` | 📋 **Activo, sin ejecutar**: el precio del producto es el de todas sus variantes por defecto; el precio propio es una excepción. F0-F3 aprobados; F4 depende de D2 (compras) y D3 (producto base vendible) queda para discutir aparte. |
+| `PLAN_ORDENES_GUARDADAS_2026-11-27.md` | 📋 **Activo, sin ejecutar**: órdenes guardadas de venta y compra, autoguardadas en el servidor (diario local como red de seguridad) y accesibles desde un menú en la barra superior; salir de `/ventas` y `/compras` sin diálogo; añade ítems desde `/catalogo` y `/pedidos`. Ejecutar tras resolver O1-O6. |
 | `PLAN_PEDIDOS_MOSTRADOR_VENDEDOR_CAJA.md` | 🔄 FASE 5 pendiente (ver plan). |
 | `PLAN_CATALOGO_VENDEDOR.md` | 🔄 FASE 3 opcional (integración con `/pedidos`). |
 | `PLAN_MONOROL_DESCUENTOS_CREDITO_CLIENTE.md` | 🔄 A0 prod audit pendiente (deploy blocker). |
