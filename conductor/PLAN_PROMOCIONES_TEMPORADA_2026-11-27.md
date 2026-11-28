@@ -1,6 +1,6 @@
 # PLAN — Promociones de temporada: descuento automático con vigencia (backend + frontend)
 
-**Fecha:** 2026-11-27 · **Estado:** 🔄 En ejecución
+**Fecha:** 2026-11-27 · **Estado:** ✅ Ejecutado (2026-11-28, v1.10.0). F0-F6 completos. Commits: BE 38353a0/36dc7f4/9824d72 · FE fa81b71b. Smoke vivo: badge con scoping en la búsqueda plana (granularity=variant), venta de CAJA sin `sales:apply_discount` con 20% exacto → PENDING con auditoría intacta (reason "Black Friday", applied_by smokecaj01), 403 al reclamar 30%, expiración → badge fuera + 403 en cobro, PATCH toggle verificado. Lección agarrada en vivo: lib/pq rechaza []string como argumento — el resolver lleva `pq.Array` (el badge degradaba a None en silencio; el WARN `promotion_resolve_failed` del bridge lo delató).
 **Repos:** `business_management` (rama `dev`) + `erp-webapp` (rama `dev`) + docs (este repo)
 **REQ:** `docs/requirements/REQ_PRODUCTOS.md` — RF-PROD-031 (RF-PROD-030 queda reservado al plan de herencia de variantes) · `docs/requirements/REQ_VENTAS.md` — RF-VEN-021 + RN-VEN-014
 **Páginas:** `/promociones` (nueva) · `/ventas` (buscador + carrito)
@@ -151,12 +151,12 @@ CREATE INDEX idx_promotions_window ON promotions.promotions(is_active, starts_at
 ## 4. Fases
 
 - [x] **F0** Plan + REQs (docs repo)
-- [ ] **F1** BE: migración + contexto `internal/promotion` + wiring + rutas + permisos + tests
-- [ ] **F2** BE: enriquecimiento de búsqueda + gate de venta + tests
-- [ ] **F3** FE: gestión `/promociones` (service, página, modal, nav, i18n) + tests
-- [ ] **F4** FE: POS `/ventas` (tipos, badge, seeding) + tests
-- [ ] **F5** Gates: `go test ./...` + `golangci-lint run` + `make build` + `make migrate-up` · `npx vitest --run` + `tsc --noEmit` + `pnpm build` + `pnpm lint:design`
-- [ ] **F6** Smoke E2E en vivo + tag `v1.10.0` (ambos repos) + sync `package.json`
+- [x] **F1** BE: migración + contexto `internal/promotion` + wiring + rutas + permisos + tests
+- [x] **F2** BE: enriquecimiento de búsqueda + gate de venta + tests
+- [x] **F3** FE: gestión `/promociones` (service, página, modal, nav, i18n) + tests
+- [x] **F4** FE: POS `/ventas` (tipos, badge, seeding) + tests
+- [x] **F5** Gates: `go test ./...` + `golangci-lint run` + `make build` + `make migrate-up` · `npx vitest --run` (2747/2747) + `tsc --noEmit` + `pnpm build` + `pnpm lint:design`
+- [x] **F6** Smoke E2E en vivo + tag `v1.10.0` (ambos repos) + sync `package.json`
 
 ---
 
