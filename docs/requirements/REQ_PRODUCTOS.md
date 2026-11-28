@@ -104,3 +104,31 @@ Fuente: `conductor/PLAN_FILTROS_PRODUCTOS_2026-11-23.md`. Página `/productos`; 
   el frontend vacía y deshabilita el rango al marcar «Sin precio».
 - **RN-PROD-012**: una sola vía de datos (`granularity=variant`); sin filtros visibles que se
   ignoren en silencio: o filtran, o el servidor responde 400 con el campo involucrado.
+
+## 7. Promociones de temporada (v1.10)
+
+Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia automática. Plan:
+`conductor/PLAN_PROMOCIONES_TEMPORADA_2026-11-27.md`.
+
+### Requerimientos funcionales
+
+- **RF-PROD-031** (gestión): crear/editar/eliminar/activar-desactivar promociones con nombre, motivo,
+  % de descuento (0–100), ventana inicio/fin y alcance — Todos los productos, Categorías (multi) o
+  Productos (picker). La página `/promociones` lista con estado derivado Vigente/Programada/Finalizada;
+  administración con `products:write`, lectura con `products:read` (sin permiso nuevo).
+- La vigencia se evalúa en tiempo real (`now()` entre inicio y fin): al vencer, la promoción deja de
+  aplicarse sin ninguna acción manual. El efecto en venta se especifica en REQ_VENTAS (RF-VEN-021).
+- Si dos promociones activas se solapan sobre el mismo producto, aplica la de **mayor %**.
+
+### Contrato HTTP
+
+| Método | Ruta | Gate | Descripción |
+|---|---|---|---|
+| GET | `/promotions` | products:read | Lista (con filtro opcional de estado) |
+| POST | `/promotions` | products:write | Crea (201 + entidad) |
+| GET | `/promotions/{id}` | products:read | Detalle con targets |
+| PUT | `/promotions/{id}` | products:write | Edita (nombre, motivo, %, fechas, alcance, is_active) |
+| DELETE | `/promotions/{id}` | products:write | Elimina físicamente (el texto del motivo queda en las ventas históricas) |
+
+`ProductEnrichedResponse` gana `active_promotion {id, name, discount_percent}` (null = sin promoción
+vigente) en `POST /products/search/advanced` y `GET /products/{id}/sale`.
