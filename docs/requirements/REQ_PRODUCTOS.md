@@ -1,7 +1,7 @@
 # REQ_PRODUCTOS — Imágenes de producto y código QR
 
 Módulo: Catálogo (`internal/catalog` backend · `src/features/products` frontend)
-Versión: 1.1 — 2026-11-24 (añade filtros avanzados del listado, PLAN_FILTROS_PRODUCTOS_2026-11-23)
+Versión: 1.2 — 2026-11-30 (promociones: alcance NONE sin asignación automática + UX del modal, v1.12.0)
 Plan de implementación: `business_management/conductor/PLAN_PRODUCT_IMAGES_QR_2026-11-14.md` · `erp-webapp/conductor/PLAN_PRODUCT_IMAGES_QR_FRONTEND_2026-11-14.md`
 
 ---
@@ -105,7 +105,7 @@ Fuente: `conductor/PLAN_FILTROS_PRODUCTOS_2026-11-23.md`. Página `/productos`; 
 - **RN-PROD-012**: una sola vía de datos (`granularity=variant`); sin filtros visibles que se
   ignoren en silencio: o filtran, o el servidor responde 400 con el campo involucrado.
 
-## 7. Promociones de temporada (v1.10; tiers y acople desde ficha en v1.11)
+## 7. Promociones de temporada (v1.10; tiers y acople desde ficha en v1.11; alcance NONE en v1.12)
 
 Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia automática. Planes:
 `conductor/PLAN_PROMOCIONES_TEMPORADA_2026-11-27.md` (v1.10.0) y
@@ -115,9 +115,16 @@ Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia au
 
 - **RF-PROD-031** (gestión): crear/editar/eliminar/activar-desactivar promociones con nombre, motivo,
   **menú de % de descuento** (`discount_tiers`, ej. Black Friday 20/30/40/50 — v1.11), **% default** de
-  cobertura (uno de los tiers), ventana inicio/fin y alcance — Todos los productos, Categorías (multi) o
-  Productos (picker). La página `/promociones` lista con estado derivado Vigente/Programada/Finalizada;
+  cobertura (uno de los tiers), ventana inicio/fin y alcance — Todos los productos, Categorías (multi),
+  Productos (picker) o **Sin asignación automática** (`NONE` — v1.12: la campaña no cubre nada por
+  defecto; solo aplican los acoples/pins, útiles para preparar el menú antes de elegir destino).
+  La página `/promociones` lista con estado derivado Vigente/Programada/Finalizada;
   administración con `products:write`, lectura con `products:read` (sin permiso nuevo).
+- **Modal de alta/edición (UX, v1.12)**: el menú de % se arma con **chips removibles** (mismo patrón
+  que los filtros de productos) en lugar de inputs flotantes, y las fechas usan un **picker propio**
+  con selector de mes/año, hora/minuto en 24h y patrón es-PY `dd/MM/yyyy HH:mm` (el
+  `datetime-local` nativo renderiza con el locale del navegador — ej. `12/21/2026, 06:00 AM` — y
+  su popup no ofrece elección de año).
 - **Acople desde la ficha (v1.11)**: desde el modal editar de `/productos`, sección «Promoción», se acopla
   el producto a una campaña vigente/programada eligiendo su % del menú (pin). Evita crear campañas por
   cada nivel ("Black Friday 20", "Black Friday 30"…). El % efectivo del producto es su pin; sin pin, el

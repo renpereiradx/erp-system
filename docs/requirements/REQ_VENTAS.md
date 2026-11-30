@@ -6,7 +6,7 @@
 |:--|:--|
 | Módulo | Ventas (POS, pedidos de mostrador, cuenta corriente, anulaciones) |
 | Código | VENTAS |
-| Versión | v0.6 |
+| Versión | v0.9 |
 | Estado | Borrador (backfill: el módulo existe y opera; este REQ formaliza lo vigente) |
 | Fecha | 2026-11-27 (v0.6) · 2026-11-25 (v0.5) · 2026-11-24 (v0.4) · 2026-11-20 (v0.3) · 2026-11-06 (v0.2) · 2026-09-22 (v0.1) |
 | Fuentes | Código y planes ejecutados (counter-orders 2026-09, monorol+descuentos+crédito 2026-09-09, vendor role 2026-09-06/07, BI drill-downs 2026-09-22), AGENTS.md |
@@ -196,3 +196,4 @@ cuota impaga, así el aging muestra la verdad.
 | v0.6 | 2026-11-27 | Órdenes guardadas: RF-VEN-020 + RN-VEN-013 (autoguardado en servidor por operador y sucursal, sin diálogo de salida, menú superior con pestañas, revalidación al abrir con avisos, cierre atómico contra el cobro, añadir desde catálogo/ficha y guardar desde /pedidos, tope 20 y retención 30 días). Reemplaza el borrador localStorage (8c2807e5, 2026-10-12). Backend: tabla transactions.saved_orders + contexto savedorder; frontend: motor de autoguardado + menú + modales | renpereiradx + agente |
 | v0.7 | 2026-11-27 | Promociones de temporada: RF-VEN-021 + RN-VEN-014 (descuento automático con vigencia al vender, autorización sin permiso solo con coincidencia exacta contra la campaña vigente; gestión en /promociones, RF-PROD-031). Plan `conductor/PLAN_PROMOCIONES_TEMPORADA_2026-11-27.md` | renpereiradx + agente |
 | v0.8 | 2026-11-28 | Tiers de campaña + acople desde la ficha: RF-PROD-031 extendido (menú de % con default, pin por producto desde el modal editar de /productos) y RN-VEN-014/RF-VEN-021 con % efectivo (pin o default). Plan `conductor/PLAN_PROMOCIONES_TIERS_2026-11-28.md` | renpereiradx + agente |
+| v0.9 | 2026-11-30 | Promociones UX + alcance NONE: RF-PROD-031 gana el alcance "Sin asignación automática" (campaña sin cobertura por defecto, solo acoples; el resolutor no cambia — los pins ya aplicaban en cualquier scope) y el modal arma el menú de % con chips removibles y fechas con picker propio (patrón es-PY dd/MM/yyyy HH:mm, selector de año). RF-VEN-021 intacto | renpereiradx + agente |
