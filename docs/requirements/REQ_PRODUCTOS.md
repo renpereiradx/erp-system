@@ -105,17 +105,23 @@ Fuente: `conductor/PLAN_FILTROS_PRODUCTOS_2026-11-23.md`. Página `/productos`; 
 - **RN-PROD-012**: una sola vía de datos (`granularity=variant`); sin filtros visibles que se
   ignoren en silencio: o filtran, o el servidor responde 400 con el campo involucrado.
 
-## 7. Promociones de temporada (v1.10)
+## 7. Promociones de temporada (v1.10; tiers y acople desde ficha en v1.11)
 
-Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia automática. Plan:
-`conductor/PLAN_PROMOCIONES_TEMPORADA_2026-11-27.md`.
+Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia automática. Planes:
+`conductor/PLAN_PROMOCIONES_TEMPORADA_2026-11-27.md` (v1.10.0) y
+`conductor/PLAN_PROMOCIONES_TIERS_2026-11-28.md` (v1.11.0).
 
 ### Requerimientos funcionales
 
 - **RF-PROD-031** (gestión): crear/editar/eliminar/activar-desactivar promociones con nombre, motivo,
-  % de descuento (0–100), ventana inicio/fin y alcance — Todos los productos, Categorías (multi) o
+  **menú de % de descuento** (`discount_tiers`, ej. Black Friday 20/30/40/50 — v1.11), **% default** de
+  cobertura (uno de los tiers), ventana inicio/fin y alcance — Todos los productos, Categorías (multi) o
   Productos (picker). La página `/promociones` lista con estado derivado Vigente/Programada/Finalizada;
   administración con `products:write`, lectura con `products:read` (sin permiso nuevo).
+- **Acople desde la ficha (v1.11)**: desde el modal editar de `/productos`, sección «Promoción», se acopla
+  el producto a una campaña vigente/programada eligiendo su % del menú (pin). Evita crear campañas por
+  cada nivel ("Black Friday 20", "Black Friday 30"…). El % efectivo del producto es su pin; sin pin, el
+  default de la campaña (los pins también funcionan como excepciones sobre alcance Todos/Categorías).
 - La vigencia se evalúa en tiempo real (`now()` entre inicio y fin): al vencer, la promoción deja de
   aplicarse sin ninguna acción manual. El efecto en venta se especifica en REQ_VENTAS (RF-VEN-021).
 - Si dos promociones activas se solapan sobre el mismo producto, aplica la de **mayor %**.
@@ -127,8 +133,10 @@ Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia au
 | GET | `/promotions` | products:read | Lista (con filtro opcional de estado) |
 | POST | `/promotions` | products:write | Crea (201 + entidad) |
 | GET | `/promotions/{id}` | products:read | Detalle con targets |
-| PUT | `/promotions/{id}` | products:write | Edita (nombre, motivo, %, fechas, alcance, is_active) |
+| PUT | `/promotions/{id}` | products:write | Edita (nombre, motivo, tiers, default, fechas, alcance, is_active) |
 | DELETE | `/promotions/{id}` | products:write | Elimina físicamente (el texto del motivo queda en las ventas históricas) |
+| PUT | `/promotions/{id}/products/{productId}` | products:write | Acopla/actualiza el pin del producto (body `{discount_percent}` ∈ tiers) |
+| DELETE | `/promotions/{id}/products/{productId}` | products:write | Desacopla el producto |
 
 `ProductEnrichedResponse` gana `active_promotion {id, name, discount_percent}` (null = sin promoción
-vigente) en `POST /products/search/advanced` y `GET /products/{id}/sale`.
+vigente; el % es el efectivo: pin o default) en `POST /products/search/advanced` y `GET /products/{id}/sale`.
