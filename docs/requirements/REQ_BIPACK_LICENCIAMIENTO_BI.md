@@ -6,9 +6,9 @@
 |:------|:------|
 | Módulo | Licenciamiento de módulos — pack "BI Premium" |
 | Código | BIPACK |
-| Versión del documento | v2.7 |
-| Estado | Implementado (F0-F6, 2026-09-21) · v1.1 estadísticas relacionales (2026-09-22) · v2.0 modelo de evaluación y rescate (2026-09-28) · v2.1 correcciones de auditoría (2026-09-29) · v2.2 límite de terminales sin pack (RN-10) · v2.3 evaluación acortada a 30 días (2026-10-07) · v2.4 analítica de compras agregada (PLAN_ANALITICA_COMPRAS, 2026-10-22) · v2.5 cuota de sucursales por licencia (Implementado 2026-10-30: BE 9d23dec, FE 71c1507 — ver RF-036/RN-12) · v2.6 auditoría pasa a Core (Implementado 2026-11-09: BE 725e3e1, FE c303eae1 — ver RN-13) · **v2.7 centro de notificaciones entra al pack (Implementado 2026-11-10: BE d215e89, FE e27507e2 — ver RN-14)** — trazabilidad en las tablas RF/RN |
-| Fecha | 2026-11-10 (v2.7) |
+| Versión del documento | v2.8 |
+| Estado | Implementado (F0-F6, 2026-09-21) · v1.1 estadísticas relacionales (2026-09-22) · v2.0 modelo de evaluación y rescate (2026-09-28) · v2.1 correcciones de auditoría (2026-09-29) · v2.2 límite de terminales sin pack (RN-10) · v2.3 evaluación acortada a 30 días (2026-10-07) · v2.4 analítica de compras agregada (PLAN_ANALITICA_COMPRAS, 2026-10-22) · v2.5 cuota de sucursales por licencia (Implementado 2026-10-30: BE 9d23dec, FE 71c1507 — ver RF-036/RN-12) · v2.6 auditoría pasa a Core (Implementado 2026-11-09: BE 725e3e1, FE c303eae1 — ver RN-13) · v2.7 centro de notificaciones entra al pack (Implementado 2026-11-10: BE d215e89, FE e27507e2 — ver RN-14) · **v2.8 reporte de descuentos con filtro por campaña (Implementado 2026-11-30 — ver changelog)** — trazabilidad en las tablas RF/RN |
+| Fecha | 2026-11-30 (v2.8) · 2026-11-10 (v2.7) |
 | Fuentes | [conductor/PLAN_BI_PACK_PREMIUM.md](../conductor/PLAN_BI_PACK_PREMIUM.md) (plan + decisiones ADR 1-7) · [guides/RUNBOOK_LICENCIAS.md](../guides/RUNBOOK_LICENCIAS.md) (operación) |
 | Implementación | Backend `9dd9942` + `146172c` · v2.0: `441046e` · Frontend `b3ab4eb` + `26178ff` · v2.0: `91b41de` · Wrapper `809b549` + v2.0 `d95489b` · v2.1 (auditoría): correcciones del 2026-09-29 |
 | Audiencia | Dirección, comerciales, soporte, ingeniería |

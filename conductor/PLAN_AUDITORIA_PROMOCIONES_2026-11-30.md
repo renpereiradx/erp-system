@@ -1,6 +1,6 @@
 # PLAN — Auditoría de promociones de temporada: atribución sólida + filtro de campaña + historial de config
 
-**Fecha:** 2026-11-30 · **Estado:** 📝 Planificado (sin ejecutar)
+**Fecha:** 2026-11-30 · **Estado:** ✅ EJECUTADO (v1.13.0, smoke 6/6 — ver §7)
 **Repos:** `business_management` (rama `dev`) + `erp-webapp` (rama `dev`) + REQs (docs)
 **REQ:** `REQ_VENTAS` RF-VEN-021 + RN-VEN-014 (semántica intacta; extiende persistencia) · `REQ_BIPACK` (reporte de descuentos: filtro + columnas nuevas)
 **Base:** `conductor/PLAN_PROMOCIONES_TEMPORADA_2026-11-27.md` (v1.10.0) + `conductor/PLAN_PROMOCIONES_TIERS_2026-11-28.md` (v1.11.0) — no reemplaza nada, cierra el gap de auditoría que ambos dejaron abierto.
@@ -101,10 +101,10 @@ Down: `DROP COLUMN` + vista sin las dos columnas + SP sin la extracción.
 
 ## 4. Fases
 
-- [ ] **F0** Este plan + REQs (REQ_VENTAS v0.9: persistencia + validación del id; REQ_BIPACK v2.8: filtro/columnas del reporte)
-- [ ] **F1** BE: migración + sale (campo/validador/wiring) + promotion (validación + auditoría atómica) + reporte (filtro/columnas) + tests · `go test ./...` + `golangci-lint run` + `make build` + `make migrate-up`
-- [ ] **F2** FE: checkout id + reporte (param + input + columna) + i18n + tests · `npx vitest --run` + `npx tsc --noEmit` + `pnpm build` + `pnpm lint:design`
-- [ ] **F3** Smoke E2E + commits (BE/FE/docs) + tag `v1.13.0` (ambos repos) + sync `package.json` — v1.12.0 ya fue tomado por el UX de promociones (chips de %, scope NONE, 2026-11-30)
+- [x] **F0** Este plan + REQs (REQ_VENTAS **v0.10** — v0.9 ya fue tomado por UX/scope NONE el mismo día; REQ_BIPACK v2.8: filtro/columnas del reporte)
+- [x] **F1** BE: migración `20261130104309_promotion_attribution_audit` + sale (campo/validador/wiring) + promotion (validación + auditoría atómica) + reporte (filtro/columnas) + tests · `go test ./...` + `golangci-lint run` + `make build` + `make migrate-up` — todo en verde
+- [x] **F2** FE: checkout id (3 sitios de mapeo) + reporte (param + input + columna) + i18n + tests · `npx vitest --run` (2772 OK) + `npx tsc --noEmit` (0) + `pnpm build` + `pnpm lint:design` — todo en verde
+- [x] **F3** Smoke E2E (§7) + commits (BE/FE/docs) + tag `v1.13.0` (ambos repos) + sync `package.json` — v1.12.0 ya fue tomado por el UX de promociones (chips de %, scope NONE, 2026-11-30)
 
 ## 5. Smoke E2E (criterio de salida)
 
@@ -123,3 +123,36 @@ Down: `DROP COLUMN` + vista sin las dos columnas + SP sin la extracción.
 - Líneas con % manual coincidente SIN id (usuarios con `sales:apply_discount`) siguen sin id: atribución por texto como hoy. No rompe nada; el id aparece cuando el seeding de campaña participa.
 - Deuda heredada intacta: `/pedidos` y presupuestos no siembran campaña (líneas NULL) — igual que en v1.10.0/v1.11.0.
 - D6 (gap Core) pendiente decisión de negocio del owner; este plan no mueve gates.
+
+---
+
+## 7. Ejecución (2026-11-30)
+
+### Desvíos menores respecto al plan
+
+| # | Desvío | Motivo |
+|:--|:--|:--|
+| 1 | REQ_VENTAS **v0.10** (no v0.9) | v0.9 fue tomado el mismo día por el UX de promociones (f9cf4a5) |
+| 2 | `Update(old, new, audit)` en el puerto del repo | SetActive pasa el pre/post flip y comparte el mismo camino de auditoría old+new (D3 sin método extra) |
+| 3 | `AuditMeta.BranchID` poblado por `identity.ResolveBranchContextFromAuth` en los handlers de promotion | Campañas son chain-wide (D4 intacto), pero `audit_logs.branch_id` se filtra por sucursal al leer: filas NULL serían invisibles para usuarios con sucursal activa (contrato del writer del repo de auditoría, precedente catálogo) |
+| 4 | `writeAppErr` de promotion loguea el error no-tipado con `slog.Error` | Un 500 pelado no es diagnosticable en smoke vivo |
+
+### Bugs que el smoke HTTP vivo agarró (lecciones confirmadas)
+
+1. **lib/pq `[]byte` → bytea**: el snapshot de auditoría como `[]byte` pelado hace que lib/pq lo bindée como bytea y jsonb rechace (`invalid input syntax for type json`). Fix: `json.RawMessage` + `nullableJSON` (el helper ya existía en `audit_repo.go` por la lección del T12).
+2. **Drift de bindings posicionales** (lección 11-04, predicha en §6): `LIMIT $5 OFFSET $6` hardcodeado con solo 3 args cuando no hay filtro de campaña ⇒ 500 `could not determine data type of parameter $4` SOLO en la consulta sin filtro (el mock la pasó). Fix: numeración dinámica `len(args)+1`.
+
+Ambos los agarra únicamente el smoke HTTP vivo — sqlmock no valida bindings (§6).
+
+### Smoke E2E (§5) — criterio a criterio
+
+| # | Criterio | Resultado |
+|:--|:--|:--|
+| 1 | CRUD + pins ⇒ eventos en `/auditoria` con snapshot, sin duplicados | ✅ CREATE→new_values · UPDATE (rename, SetActive off/on)→old+new · DELETE→old_values · attach/detach→metadata `{product_id, discount_percent, promotion_name}`; filtrable por `entity_type=PROMOTION` (logs + `/audit/entity/{type}/{id}/history`) |
+| 2 | Venta de campaña con CAJA (sin `sales:apply_discount`) ⇒ fila con `promotion_id` + reporte con filtro texto | ✅ CAJA cobró %30 del winner (pin) → `sales_order_details.promotion_id` persistido; `?promotion=Black Friday` devuelve la línea con `promotion_name`; por id exacto también |
+| 3 | Id inválido ⇒ rechazo; sin id ⇒ igual que hoy | ✅ id inexistente → 400 `INVALID_PROMOTION` (también con % que coincide pero id≠winner — D2); % que no coincide → 403 gate RN-VEN-014 para CAJA (intacto) y 400 del validador para ADMIN; id sin % → 400; línea sin id → 200 igual que siempre (promotion_id NULL) |
+| 4 | Reporte sin filtro = igual que hoy + campos opcionales | ✅ shape byte-compatible (filas históricas SIN las keys nuevas — omitempty), 3 variantes del summary 200 con y sin filtro |
+| 5 | Borrar la campaña de una venta ⇒ línea queda por texto, `promotion_name` NULL | ✅ DELETE 200; la fila conserva `promotion_id` (pointer sin FK); el reporte sigue trayéndola por `discount_reason` con `promotion_name` NULL |
+| 6 | Auditoría visible sin pack BI; reporte sigue gated | ✅ verificable en dev: eventos PROMOTION vía `audit:read`; reporte 403 para usuario sin `reports:read`. La dimensión licencia (Core sin pack) es fail-open en dev — decisión D6 fuera de alcance |
+
+Residuo del smoke: limpio (filas audit + ventas SALE-SMOKE-1130-* eliminadas; la campaña smoke fue DELETE — que a la vez ejercitó el criterio 5). Sesiones smoke 999001/999012 quedan activas (infraestructura compartida).
