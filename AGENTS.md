@@ -311,6 +311,14 @@ Skills instaladas en este workspace (`.zcode/skills/`, espejo `.agents/skills/`)
 
 12. **Commitear SIEMPRE la implementación**: todo trabajo que produzca cambios versionados (código, tests, i18n, migraciones, docs de ingeniería, planes de `conductor/`) se commitea al cerrar la tarea, en el repo que corresponda (backend o frontend, son repos separados — un cambio que toca ambos lleva un commit en cada uno). NUNCA se deja trabajo verificado viviendo solo en el worktree al cerrar el turno. Un commit coherente por cambio, conventional commit en inglés, con los gates en verde (Reglas 3 y 4); si el cambio deja deuda conocida, se dice en el cuerpo del commit, no se oculta. Ante cambios ajenos sin commitear en el mismo repo, NO barrerlos: commitear solo el alcance propio (`git add <rutas explícitas>`, nunca `git add -A` a ciegas) y nombrar en la respuesta lo que quedó sin commitear.
 
+13. **Docker: solo DB al cerrar** — además del teardown de pruebas, al terminar
+    la sesión no dejar servicios no-DB corriendo (backend, frontend, Redis,
+    MinIO, proxies). Solo pueden quedar contenedores de bases de datos. El stack
+    real (`/opt/erp`, proyecto `erp`) se baja solo si el owner lo pide y siempre
+    con `docker compose -p erp down` **sin `-v`**; jamás `down -v`, `docker
+    volume prune` ni `docker system prune --volumes`. Verificar con `docker ps`
+    que solo queden DBs y reportar cualquier excepción.
+
 ---
 
 ## Versionado y Releases
