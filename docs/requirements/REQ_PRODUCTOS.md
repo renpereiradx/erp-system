@@ -1,7 +1,7 @@
 # REQ_PRODUCTOS — Imágenes de producto y código QR
 
 Módulo: Catálogo (`internal/catalog` backend · `src/features/products` frontend)
-Versión: 1.2 — 2026-11-30 (promociones: alcance NONE sin asignación automática + UX del modal, v1.12.0)
+Versión: 1.3 — 2026-12-01 (actividad comercial de campañas en /promociones, v1.14.0) · 1.2 — 2026-11-30 (promociones: alcance NONE sin asignación automática + UX del modal, v1.12.0)
 Plan de implementación: `business_management/conductor/PLAN_PRODUCT_IMAGES_QR_2026-11-14.md` · `erp-webapp/conductor/PLAN_PRODUCT_IMAGES_QR_FRONTEND_2026-11-14.md`
 
 ---
@@ -125,6 +125,14 @@ Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia au
   con selector de mes/año, hora/minuto en 24h y patrón es-PY `dd/MM/yyyy HH:mm` (el
   `datetime-local` nativo renderiza con el locale del navegador — ej. `12/21/2026, 06:00 AM` — y
   su popup no ofrece elección de año).
+- **Actividad comercial de campañas (v1.14)**: tarjeta "Actividad reciente" al pie de
+  `/promociones` que traduce el rastro de auditoría (entity_type PROMOTION —
+  PLAN_AUDITORIA_PROMOCIONES v1.13.0) a lenguaje comercial sin pasar por la sección
+  técnica de auditoría: crea/ediciona/desactiva/elimina y acoples de productos con quién
+  y cuándo. Gate por `audit:read` (sin el permiso la tarjeta ni se renderiza), se
+  refresca con cada mutación de campaña, y "Ver todo" enlaza a `/auditoria/logs`.
+  Solo lectura; los eventos por sucursal activa (las campañas son chain-wide pero el
+  rastro hereda la sucursal del actor).
 - **Acople desde la ficha (v1.11)**: desde el modal editar de `/productos`, sección «Promoción», se acopla
   el producto a una campaña vigente/programada eligiendo su % del menú (pin). Evita crear campañas por
   cada nivel ("Black Friday 20", "Black Friday 30"…). El % efectivo del producto es su pin; sin pin, el
