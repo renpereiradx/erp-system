@@ -1,10 +1,19 @@
 # docs/ — Ingeniería de Requerimientos
 
+> **Si venís por marketing o producto, empezá por [`modules/`](modules/README.md) y
+> [`marketing/`](marketing/README.md).** El material comercial previo
+> ([`sales/GUIA_VENTAS.md`](sales/GUIA_VENTAS.md)) sigue siendo el guion de venta, pero tiene
+> **tres afirmaciones en revisión** (producción que descuenta insumos, reservas con stock y
+> libros de IVA incluidos en Core). Antes de reutilizar una pieza, pasá por
+> [`marketing/05-checklist-veracidad.md`](marketing/05-checklist-veracidad.md).
+
 Este directorio registra **textualmente los requerimientos** de cada módulo o sistema del ERP
 System: *qué debe hacer el sistema y por qué*, escrito para que tanto ingeniería como
 personas sin formación técnica (dirección, comerciales, soporte) puedan revisarlo y entenderlo.
+Desde 2026-11 también aloja las **fichas de producto** (`modules/`) y el **método de campaña**
+(`marketing/`), que traducen esos requerimientos a lenguaje de producto y de marketing.
 
-Última actualización: 2026-09-30 (GUIDE_HOSTING_NUBE: propuesta de alojamiento en nube, gratis → pago)
+Última actualización: 2026-11-19 (nuevas áreas `modules/` y `marketing/`: conocimiento de producto y método de campaña)
 
 ---
 
@@ -15,6 +24,8 @@ personas sin formación técnica (dirección, comerciales, soporte) puedan revis
 | **`docs/requirements/`** | **¿QUÉ debe hacer el sistema y POR QUÉ?** (requerimientos por módulo) | Todas (híbrido: informativo + formal) | Vivo: se actualiza cuando cambia el alcance |
 | **`docs/guides/`** | **¿CÓMO se instala, actualiza y opera una instalación?** (guías operativas paso a paso) | Implementación / soporte (híbrido) | Vivo: se actualiza cuando cambia el procedimiento |
 | **`docs/sales/`** | **¿QUÉ decirle a un cliente para venderle?** (playbook + material promocional) | Comercial / owner | Vivo: se actualiza cuando cambian paquetes/posicionamiento |
+| **`docs/modules/`** | **¿QUÉ hace cada módulo, para quién y qué NO hace?** (fichas de producto con evidencia) | Producto / marketing / ingeniería | Vivo: se actualiza cuando cambia el alcance |
+| **`docs/marketing/`** | **¿CÓMO convertir eso en campañas sin mentir?** (audiencias, claims, ángulos, demo, control) | Marketing / product manager | Vivo: se actualiza cuando cambia el producto o el material |
 | `conductor/` | ¿CÓMO y CUÁNDO se ejecutó el trabajo? (planes, fases, commits) | Ingeniería | Efímero: el plan se borra al cerrarse |
 | Historial git | ¿Qué código exacto se cambió? | Ingeniería | Permanente |
 
@@ -27,7 +38,9 @@ docs/
 ├── README.md           ← esta convención
 ├── requirements/       ← REQ_<CÓDIGO>_<NOMBRE>.md — el QUÉ y el POR QUÉ de cada módulo
 ├── guides/             ← GUIDE_<TEMA>.md — el CÓMO operativa (instalar, actualizar, migrar)
-└── sales/              ← material comercial: playbook de venta + assets para clientes
+├── sales/              ← material comercial: playbook de venta + assets para clientes
+├── modules/            ← fichas de producto por módulo (qué hace, límites, dolores, prueba)
+└── marketing/          ← método de campaña: audiencias, claims, ángulos, demo y veracidad
 ```
 
 ## Cuándo se crea un documento
@@ -184,15 +197,74 @@ Reglas de las guías:
 
 ---
 
+## Convenciones de las fichas de producto (en `modules/`)
+
+Nombre de archivo: `MOD-<NN>-<NOMBRE>.md`, agrupado en cinco familias. Índice y plantilla
+completa: [`modules/README.md`](modules/README.md).
+
+Reglas:
+
+1. **Cada capacidad tiene evidencia** (archivo, ruta, REQ o guía). Sin evidencia, se marca
+   `No verificado` y no se usa en campaña.
+2. **Los límites son parte de la ficha.** Lo que el módulo no hace se documenta con el mismo
+   detalle que lo que hace.
+3. **La madurez no se maquilla:** Operativo / Parcial / En desarrollo / No existe.
+4. **Toda ficha incluye dolores, ángulos seguros, claims prohibidos y prueba de demo.**
+5. **Si cambia el alcance, cambia la ficha en el mismo cambio** y se actualiza
+   `modules/99-madurez-y-roadmap.md`.
+
+## Convenciones del método de campaña (en `marketing/`)
+
+Índice y flujo: [`marketing/README.md`](marketing/README.md).
+
+Reglas:
+
+1. **Ningún claim sin prueba.** El diccionario vive en
+   [`marketing/02-mensajes-y-claims.md`](marketing/02-mensajes-y-claims.md).
+2. **Toda pieza pasa el checklist** de
+   [`marketing/05-checklist-veracidad.md`](marketing/05-checklist-veracidad.md).
+3. **No se inventan testimonios, clientes, métricas ni resultados.**
+4. **Las condiciones van en la pieza**, no en letra chica.
+5. **Si el material existente contradice una ficha de módulo, gana la ficha** y se corrige el
+   material.
+
+---
+
 ## Índice de documentos
 
 | Documento | Código | Módulo | Estado | Versión |
 |:----------|:-------|:-------|:-------|:--------|
-| [REQ_BIPACK_LICENCIAMIENTO_BI.md](requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) | BIPACK | Licenciamiento — BI Pack Premium (Core vs Core+BI) + evaluación 30 días | Implementado · v2.3: trial full + bloqueo total + rescate web (`license:write`) + límite de terminales por sucursal sin pack (RN-10) | v2.2 |
-| [REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md](requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md) | DEPLOY | Distribución y despliegue on-premise (perfiles, terminales, sucursales) | Implementado (reservas de sitio: Tailscale/SSH) · v0.8: instalador licensing-aware (RF-017..020) | v0.8 |
-| [REQ_VENTAS.md](requirements/REQ_VENTAS.md) | VENTAS | Ventas — POS, pedidos de mostrador, cuenta corriente, anulaciones | Borrador (backfill módulo existente) | v0.1 |
+| [REQ_BIPACK_LICENCIAMIENTO_BI.md](requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) | BIPACK | Licenciamiento — BI Pack Premium (Core vs Core+BI) + evaluación 30 días | Implementado · v2.7: notificaciones al pack + auditoría a Core | v2.7 |
+| [REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md](requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md) | DEPLOY | Distribución y despliegue on-premise (perfiles, terminales, sucursales) | Implementado · v0.19: copia externa cifrada 3-2-1 | v0.19 |
+| [REQ_VENTAS.md](requirements/REQ_VENTAS.md) | VENTAS | Ventas — POS, pedidos de mostrador, cuenta corriente, cuotas, anulaciones | Borrador (backfill módulo existente) · v0.2: crédito en cuotas | v0.2 |
+| [REQ_PRODUCTOS.md](requirements/REQ_PRODUCTOS.md) | PRODUCTOS | Imágenes de producto y código QR imprimible | Implementado · v1.0 | v1.0 |
 
 Índice de guías operativas: [`guides/README.md`](guides/README.md).
 
-> Para crear un documento nuevo: copiar la estructura de arriba, elegir un código de módulo no
-> usado (ver índice) y agregar la fila correspondiente a esta tabla en el mismo diff.
+### Fichas de producto (`modules/`)
+
+| Documento | Familia | Qué cubre |
+|:----------|:--------|:----------|
+| [00-mapa-del-sistema.md](modules/00-mapa-del-sistema.md) | — | Visión de conjunto, ediciones, flujos y roles |
+| [99-madurez-y-roadmap.md](modules/99-madurez-y-roadmap.md) | — | Matriz de madurez, límites transversales y roadmap honesto |
+| [01-operacion-comercial/](modules/01-operacion-comercial/README.md) | Operación | Ventas/POS, pedidos, presupuestos, crédito/CxC y caja |
+| [02-inventario-y-abastecimiento/](modules/02-inventario-y-abastecimiento/README.md) | Inventario | Stock, transferencias, reservas, compras, CxP y manufactura |
+| [03-catalogo-y-fiscal/](modules/03-catalogo-y-fiscal/README.md) | Catálogo/fiscal | Productos, precios/IVA, monedas, SIFEN, impresión y unidades |
+| [04-inteligencia-y-control/](modules/04-inteligencia-y-control/README.md) | Inteligencia | BI, reportes, pronósticos, auditoría y usuarios/sucursales |
+| [05-plataforma/](modules/05-plataforma/README.md) | Plataforma | Licenciamiento, instalación, respaldo y configuración |
+
+### Método de campaña (`marketing/`)
+
+| Documento | Qué cubre |
+|:----------|:----------|
+| [README.md](marketing/README.md) | Flujo de trabajo, reglas de evidencia y roles |
+| [01-audiencias-y-rubros.md](marketing/01-audiencias-y-rubros.md) | ICP, anti-persona, rubros, dolores y calificación |
+| [02-mensajes-y-claims.md](marketing/02-mensajes-y-claims.md) | Arquitectura de mensaje y claim library con evidencia |
+| [03-angulos-de-campana.md](marketing/03-angulos-de-campana.md) | 12 ángulos, formatos, canales y calendario |
+| [04-guiones-demo-y-pruebas.md](marketing/04-guiones-demo-y-pruebas.md) | Demos de 5/20 minutos, video y capturas |
+| [05-checklist-veracidad.md](marketing/05-checklist-veracidad.md) | Checklist, palabras de alerta y correcciones urgentes |
+| [06-glosario-de-marca.md](marketing/06-glosario-de-marca.md) | Nombres, tono, términos y reescrituras |
+| [07-brief-y-ejemplo.md](marketing/07-brief-y-ejemplo.md) | Plantilla de brief y ejemplo completo de campaña |
+
+> Para crear un documento nuevo: copiar la estructura de la sección correspondiente, elegir un
+> código de módulo no usado (ver índice) y agregar la fila en el mismo diff.

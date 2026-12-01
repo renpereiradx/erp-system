@@ -1,0 +1,152 @@
+# MOD-08 · Reservas y agenda
+
+> **En una frase:** se aparta una franja de agenda para un producto o servicio, se le asigna
+> un cliente y, cuando llega, se convierte en venta sin doble reserva.
+>
+> **Edición:** Core · **Madurez:** Operativo en agenda; reportes: Parcial
+> **Rutas:** `/gestion-agenda` · **Permisos:** `inventory:read/write` (según configuración);
+> módulo activable por negocio
+> **Evidencia principal:** `business_management/internal/inventory/` (reserves/schedules),
+> `database/migrations/20261004190602_*`, `erp-webapp/src/features/reservations-schedule/`
+
+---
+
+## 1. Qué es y para qué sirve
+
+Es una **agenda de turnos**, no un depósito. Cada producto reservable (una cancha, una sala,
+un servicio, una clase) tiene franjas horarias; una reserva ocupa una franja para un cliente.
+
+El sistema evita que dos personas reserven el mismo horario, permite confirmar/cancelar y
+conecta la reserva con la venta cuando el cliente se presenta. **No aparta mercadería ni
+descuenta stock**: lo que se reserva es el tiempo del recurso.
+
+---
+
+## 2. Quién lo usa y cuándo
+
+| Persona | Uso típico |
+|:--|:--|
+| Recepción / encargado | Toma la reserva por teléfono o en el local. |
+| Cliente (con ayuda del personal) | Elige día y horario. |
+| Vendedor / cajero | Convierte la reserva en venta cuando el cliente llega. |
+
+Se usa en complejos deportivos, canchas, consultorios, talleres con turno, clases y
+servicios con agenda.
+
+---
+
+## 3. Capacidades verificadas
+
+| Capacidad | Qué significa para el cliente | Evidencia |
+|:--|:--|:--|
+| Grilla de horarios por producto/fecha | Ve qué franjas están libres y cuáles ocupadas. | `features/reservations-schedule/ReservationDashboard.tsx` |
+| Disponibilidad y duración | Calcula bloques consecutivos disponibles según duración. | `internal/inventory/domain.go:337-355` |
+| Crear, editar, cancelar y confirmar | El ciclo completo de una reserva. | Migración `20260508000000:37-42` |
+| Estados | RESERVED, CONFIRMED, CANCELLED; COMPLETED al vender. | `domain.go:261-274` |
+| Anti doble reserva | La base impide dos reservas activas para el mismo recurso y horario. | Migración `20261004190602:1-20` |
+| Expiración de reservas vencidas | Las RESERVED vencidas se liberan automáticamente (sweep cada 15 min y al operar). | Migración `20261004190603` |
+| Generación automática de slots | Define hora de inicio/fin, duración de slot y zona horaria. | `internal/inventory/http/routes.go:60-66` |
+| Venta con varias reservas | Una venta puede completar varias reservas confirmadas en la misma transacción. | Migración `20261029100847` |
+| Activar/desactivar el módulo | El negocio decide si usa agenda; si no, el menú y el paso de reserva desaparecen. | `settings/domain.go:70-74` |
+
+---
+
+## 4. Cómo se ve en la práctica
+
+1. El negocio configura los productos reservables y sus horarios (inicio, fin, duración).
+2. El sistema genera los slots.
+3. La recepción elige producto, fecha y horario; asigna el cliente.
+4. La reserva queda RESERVED; si el cliente confirma, pasa a CONFIRMED.
+5. Al llegar, el cajero busca la reserva y la convierte en venta.
+6. La reserva queda COMPLETED y la venta sigue su flujo normal (pago, stock, ticket).
+7. Si el cliente no viene, la reserva se cancela o expira.
+
+---
+
+## 5. Reglas de negocio que afectan al cliente
+
+- **Una sola reserva activa por recurso y franja.** El sistema rechaza el solapamiento con un
+  error claro (`RESERVE_CONFLICT`).
+- **Reservas consecutivas no se pisan.** 10:00–11:00 y 11:00–12:00 son válidas.
+- **Una reserva cancelada libera la franja.**
+- **Una reserva confirmada no expira automáticamente.**
+- **La reserva no descuenta stock.** El stock se mueve cuando la reserva se convierte en
+  venta.
+- **La configuración del módulo es global al negocio**, no por sucursal.
+
+---
+
+## 6. Límites y lo que NO hace
+
+| Límite | Detalle |
+|:--|:--|
+| **No reserva mercadería** | Es una reserva de agenda/tiempo, no de stock. |
+| **No hay recordatorios al cliente** | No envía WhatsApp/SMS/email. |
+| **No hay pago de seña** | La reserva no cobra; el pago se hace al convertir en venta. |
+| **Historial y reportes incompletos** | `ReservationHistoryDashboard` y `ReservationScheduleDashboard` existen pero no están ruteados; hay un fallback con números fijos en el hook. |
+| **No hay lista de espera** | No gestiona cola de espera por franja. |
+| **No hay reservas recurrentes** | No hay "todos los martes a las 18". |
+| **No hay integración con calendario externo** | No sincroniza con Google Calendar/Outlook. |
+| **No hay multi-recurso por reserva** | Una reserva es de un producto; varias reservas se combinan en la venta. |
+
+---
+
+## 7. Dolores que resuelve (voz de cliente)
+
+- *"Dos personas reservaron la misma cancha y tuve que cancelar a una."* → anti doble reserva
+  en base de datos.
+- *"La agenda vive en un cuaderno y no sé qué horarios quedan."* → grilla de disponibilidad.
+- *"El cliente reservó y después no vino; la franja quedó bloqueada."* → expiración y
+  cancelación.
+- *"Cuando el cliente llega, hay que cargar la venta de nuevo."* → conversión de reserva a
+  venta.
+
+---
+
+## 8. Ángulos de comunicación seguros
+
+1. **"La agenda se llena sin pisarse."** Ángulo de orden.
+2. **"El cliente reserva hoy; el sistema lo convierte en venta cuando llega."** Ángulo de
+   continuidad.
+3. **"Sabés qué franjas están libres sin abrir el cuaderno."** Ángulo de visibilidad.
+4. **"La reserva es de tiempo, no de stock."** Ángulo de precisión (usarlo si el prospecto
+   pregunta por mercadería).
+
+---
+
+## 9. Claims prohibidos y por qué
+
+| Claim prohibido | Por qué es falso | Forma correcta |
+|:--|:--|:--|
+| "Las reservas apartan mercadería" | Reservan una franja de agenda; no tocan stock. | "Apartan un horario; el stock se descuenta al vender." |
+| "Recordatorios automáticos al cliente" | No hay envío saliente. | "La reserva queda en la agenda; el contacto es manual." |
+| "Historial de reservas con KPIs" | Las pantallas de historial no están ruteadas y hay datos fijos. | "Agenda operativa; reportes formales, pendientes." |
+| "Reservas recurrentes / lista de espera" | No existen. | "Reservas por franja, una por vez." |
+| "Seña o pago al reservar" | No hay cobro en la reserva. | "Se cobra al convertir en venta." |
+| "Sincroniza con Google Calendar" | No hay integración. | "Agenda dentro del sistema." |
+
+---
+
+## 10. Prueba en demo
+
+1. Mostrar la grilla de una cancha/servicio con horarios libres y ocupados.
+2. Crear una reserva para un cliente.
+3. Intentar crear otra en el mismo horario y mostrar el rechazo.
+4. Confirmar la reserva.
+5. Convertirla en venta y mostrar que el stock se mueve recién ahí.
+6. Cancelar otra reserva y mostrar que la franja se libera.
+
+**Qué no intentar:** reserva de mercadería, recordatorios, historial con KPIs, recurrencia.
+
+---
+
+## 11. Evidencia y mantenimiento
+
+| Artefacto | Ubicación |
+|:--|:--|
+| Dominio | `business_management/internal/inventory/domain.go:255-390` |
+| Servicio | `business_management/internal/inventory/service.go:409-450` |
+| Rutas | `business_management/internal/inventory/http/routes.go:54-81` |
+| Migraciones | `20260508000000_*`, `20261004190602_*`, `20261004190603_*`, `20261029100847_*` |
+| Pantalla | `erp-webapp/src/features/reservations-schedule/` |
+| Configuración | `settings/domain.go:70-74` (`modules.reservations.enabled`) |
