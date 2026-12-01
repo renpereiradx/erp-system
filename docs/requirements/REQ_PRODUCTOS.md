@@ -1,7 +1,7 @@
 # REQ_PRODUCTOS — Imágenes de producto y código QR
 
 Módulo: Catálogo (`internal/catalog` backend · `src/features/products` frontend)
-Versión: 1.3 — 2026-12-01 (actividad comercial de campañas en /promociones, v1.14.0) · 1.2 — 2026-11-30 (promociones: alcance NONE sin asignación automática + UX del modal, v1.12.0)
+Versión: 1.4 — 2026-12-01 (drill-down "ventas de la campaña" en /promociones, v1.15.0) · 1.3 — 2026-12-01 (actividad comercial de campañas en /promociones, v1.14.0) · 1.2 — 2026-11-30 (promociones: alcance NONE sin asignación automática + UX del modal, v1.12.0)
 Plan de implementación: `business_management/conductor/PLAN_PRODUCT_IMAGES_QR_2026-11-14.md` · `erp-webapp/conductor/PLAN_PRODUCT_IMAGES_QR_FRONTEND_2026-11-14.md`
 
 ---
@@ -125,6 +125,14 @@ Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia au
   con selector de mes/año, hora/minuto en 24h y patrón es-PY `dd/MM/yyyy HH:mm` (el
   `datetime-local` nativo renderiza con el locale del navegador — ej. `12/21/2026, 06:00 AM` — y
   su popup no ofrece elección de año).
+- **Ventas de la campaña — drill-down comercial (v1.15)**: acción por campaña en
+  `/promociones` que abre un modal con las **líneas de venta atribuidas** a esa campaña y
+  todo su detalle (venta, cliente, producto, cantidad, precio final unitario, descuento de
+  línea con su %). Endpoint `GET /api/v1/promotions/{id}/sales` (gate `products:read` del
+  subrouter — sin permiso nuevo; recortado al detalle de LA campaña, no es un listado
+  general de ventas). Atribución idéntica al reporte BI (D4): `promotion_id` exacto O
+  `discount_reason` ILIKE nombre vigente; **canceladas excluidas**; scoping por sucursal
+  activa (admin sin branch = cadena); paginado server-side. Tabla ≥md / tarjetas <md (§6.11).
 - **Actividad comercial de campañas (v1.14)**: tarjeta "Actividad reciente" al pie de
   `/promociones` que traduce el rastro de auditoría (entity_type PROMOTION —
   PLAN_AUDITORIA_PROMOCIONES v1.13.0) a lenguaje comercial sin pasar por la sección
