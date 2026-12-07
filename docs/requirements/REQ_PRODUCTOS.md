@@ -1,8 +1,8 @@
 # REQ_PRODUCTOS — Imágenes de producto y código QR
 
 Módulo: Catálogo (`internal/catalog` backend · `src/features/products` frontend)
-Versión: 1.4 — 2026-12-01 (drill-down "ventas de la campaña" en /promociones, v1.15.0) · 1.3 — 2026-12-01 (actividad comercial de campañas en /promociones, v1.14.0) · 1.2 — 2026-11-30 (promociones: alcance NONE sin asignación automática + UX del modal, v1.12.0)
-Plan de implementación: `business_management/conductor/PLAN_PRODUCT_IMAGES_QR_2026-11-14.md` · `erp-webapp/conductor/PLAN_PRODUCT_IMAGES_QR_FRONTEND_2026-11-14.md`
+Versión: 1.5 — 2026-12-07 (búsqueda tolerante a errores de tipeo + señalización de resultados similares, v1.16.0) · 1.4 — 2026-12-01 (drill-down "ventas de la campaña" en /promociones, v1.15.0) · 1.3 — 2026-12-01 (actividad comercial de campañas en /promociones, v1.14.0) · 1.2 — 2026-11-30 (promociones: alcance NONE sin asignación automática + UX del modal, v1.12.0)
+Plan de implementación: `business_management/conductor/PLAN_PRODUCT_IMAGES_QR_2026-11-14.md` · `erp-webapp/conductor/PLAN_PRODUCT_IMAGES_QR_FRONTEND_2026-11-14.md` · búsqueda tolerante: `conductor/PLAN_BUSQUEDA_TOLERANTE_{BACKEND,FRONTEND}_2026-12-07.md` (en cada repo)
 
 ---
 
@@ -163,3 +163,66 @@ Descuentos por temporada/evento (Black Friday, invierno, verano) con vigencia au
 
 `ProductEnrichedResponse` gana `active_promotion {id, name, discount_percent}` (null = sin promoción
 vigente; el % es el efectivo: pin o default) en `POST /products/search/advanced` y `GET /products/{id}/sale`.
+
+## 8. Búsqueda tolerante a errores de tipeo (v1.16)
+
+Fuente: `conductor/PLAN_BUSQUEDA_TOLERANTE_BACKEND_2026-12-07.md` y
+`conductor/PLAN_BUSQUEDA_TOLERANTE_FRONTEND_2026-12-07.md`. La misma regla rige para clientes y
+proveedores (`GET /clients?search=`, `GET /suppliers?search=`), que no tienen REQ propio: queda
+registrada acá. No se usan expresiones regulares: un patrón no mide cuántas letras se equivocó el
+operador; la comparación la hace PostgreSQL dentro de la misma consulta.
+
+### Requerimientos funcionales
+
+- **RF-PROD-040** (acentos ignorados): en nombres, apellidos, ciudad y departamento la búsqueda
+  trata acentos y ñ como la misma letra: `gimenez` encuentra «Giménez» como coincidencia **exacta**.
+  SKU, código de barras y documento se siguen comparando literal.
+- **RF-PROD-041** (tolerancia al error de tipeo): si el término tiene **4 caracteres o más**, se
+  agregan resultados cuyo **nombre** se parece al término (`marelo` → «Marcelo Pereira»). Solo
+  nombres: SKU, código de barras y documento no tienen nivel «similar». Con términos más cortos la
+  búsqueda queda como siempre (solo exactas).
+- **RF-PROD-042** (orden): las coincidencias exactas van siempre primero y en su orden habitual; las
+  similares después, de la más parecida a la menos. Si el término coincide con un SKU o un código de
+  barras no se agregan similares (un código no se «tipea parecido»: es exacto o no existe).
+- **RF-PROD-043** (señalización): todo resultado que entró solo por similitud viaja con
+  `"similar": true` y se distingue en pantalla según su contenedor:
+  - **Listas y desplegables** (POS, carrito de compra, selector de cliente/proveedor, movimientos
+    de stock): un rótulo separa el tramo — «Quizás quisiste decir» si no hubo exactas,
+    «Resultados similares» si las hubo.
+  - **Tablas y tarjetas** (`/productos`, `/catalogo`, clientes, proveedores): chip «Similar» en
+    cada fila afectada y, cuando la página no trae exactas, un aviso de una línea sobre la tabla:
+    «Sin coincidencias exactas para «marelo». Mostrando resultados similares.»
+
+### Reglas de negocio
+
+- **RN-PROD-020** (umbral calibrado): se acepta un nombre cuando su distancia de tipeo es
+  ≤ 0,42 (`fuzzyMaxDistance` en `internal/platform/postgres/search_fuzzy.go`). La distancia es la
+  menor entre la distancia de Levenshtein normalizada de la palabra más cercana y el complemento
+  de la similitud de trigramas del nombre completo, sin acentos ni mayúsculas. Calibrada con datos
+  reales de desarrollo: hasta dos letras de diferencia en un nombre corto entran y quedan
+  señalizadas (`maria` → «Marco», 0,40); los parecidos casuales quedan fuera (`marcelo` → «Maciel»
+  y `pereira` → «Erika», 0,429).
+- **RN-PROD-021** (falsos similares): nunca reemplazan una coincidencia exacta — van debajo y
+  etiquetados.
+- **RN-PROD-022** (extensiones): la migración `20261207093432_search_fuzzy_names` instala
+  `unaccent` y `fuzzystrmatch` (ambas *trusted*, el mismo camino que `pg_trgm`). Sin servicio
+  externo ni dependencias nuevas: las instalaciones del cliente funcionan desconectadas.
+
+### Contrato HTTP (aditivo, retrocompatible)
+
+| Método | Ruta | Campo nuevo |
+|---|---|---|
+| POST | `/products/search/advanced` | `similar` (bool, omitido en `false`) en cada fila, en las dos granularidades |
+| GET | `/clients?search=` · `/suppliers?search=` | `similar` en cada entidad |
+
+Sin rutas nuevas, sin permisos nuevos, sin cambios de parámetros.
+
+### Fuera de alcance
+
+- Índices trigram (la consulta recorre lo mismo que hoy; se agregan solo si el catálogo lo pide).
+- Similares sobre SKU, código de barras y documento; listas filtradas en el navegador (marcas,
+  categorías, etiquetas).
+- Ranking por relevancia dentro de las exactas y búsqueda multi-palabra
+  (`PLAN_BUSQUEDA_INTELIGENTE_BACKEND_2026-10-04.md`, F2–F5 siguen propuestos).
+- Endpoints legacy `/products/search/{name}`, `/products/info/search`, `/client/name`,
+  `/supplier/name`.
