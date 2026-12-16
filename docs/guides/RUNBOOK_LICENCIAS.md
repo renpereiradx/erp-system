@@ -266,9 +266,10 @@ después de probar:
 
 1. El cliente entra con su usuario (el login NO está bloqueado): verá la pantalla
    **"Licencia requerida"** con el estado y el botón **Cargar licencia**.
-2. Entregarle el `license.json` firmado (modo default) o el texto de la clave opaca
-   `K7M2P-...` (modo customer-hub) y que lo seleccione ahí. Alternativa programática (modo
-   firmado con `@license.json`; en hub reemplazar el cuerpo por la clave):
+2. Entregarle el `license.json` firmado (modo default) o un archivo `.txt` con el texto de
+   la clave opaca `K7M2P-...` (modo customer-hub) y que lo seleccione ahí — el selector de
+   la pantalla acepta `.json` y `.txt`. Alternativa programática (modo firmado con
+   `@license.json`; en hub reemplazar el cuerpo por la clave):
    ```bash
    curl -s -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
         --data-binary @license.json http://localhost:5050/api/v1/system/license
