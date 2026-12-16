@@ -445,6 +445,47 @@ por cliente; **no existe conversión automática** entre el JSON firmado y la cl
    `CUSTOMER_HUB_BASE_URL` de `.env.docker`, así que un update posterior sigue en legacy solo
    si la URL quedó efectivamente removida.
 
+## 4e. Heartbeat, feedback y avisos de producto (customer-hub, v2.9)
+
+Con las mismas `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY` el ERP expone el resto del
+contrato de producto del hub. El navegador solo llama endpoints autenticados del backend
+(`/api/v1/hub/*`); las claves nunca salen al bundle ni a los logs. Detalle técnico en
+`business_management/docs/guides/licensing-hub.md` §«Heartbeat, feedback y avisos de producto».
+
+- **Archivos junto a la licencia:** `installation-id` (UUID persistente) y
+  `feedback-queue.json` (feedback pendiente, cuerpo + `Idempotency-Key`, dato sensible) se
+  crean en `$ERP_ROOT/business_management/license/` con permisos `0600`; el directorio ya
+  está montado en `/app/license` y chownado a appuser por el instalador.
+- **Heartbeat:** `POST /v1/heartbeat` al arrancar y cada 6 h con `installation_id`, versión
+  SemVer, `environment` (`CUSTOMER_HUB_ENVIRONMENT`, default `production`), `build_number`
+  (commit si está inyectado), `app_metadata` y `license_key` actual. `GET
+  /api/v1/hub/status` (auth-only) devuelve el estado sin secretos: `latest_version`,
+  `min_supported_version`, `outdated`, `unsupported`, `installation_limit_reached`,
+  `heartbeat_error` y `queued_feedback`. Los errores no bloquean la app; `409
+  installation_limit_reached` solo marca la bandera.
+- **Feedback:** menú de perfil del header → **Ayuda y sugerencias** (`POST
+  /api/v1/hub/feedback`, máx. 64 KB, `context.url` saneada). `201` = aceptado por el hub;
+  `202 {queued:true}` = hub caído, quedó en `feedback-queue.json` y se reintenta con la
+  misma `Idempotency-Key` y cuerpo; rechazos permanentes (`400/404/409/422`) se descartan;
+  `401 invalid_api_key` se muestra como error de configuración (`502 HUB_CONFIG_ERROR`).
+- **Avisos:** campana del header → **Novedades del producto** (visible aunque no haya pack
+  BI). El backend reenvía `GET /v1/notifications` + `seen`/`dismiss` con `X-License-Key` e
+  `installation_id`; caché en memoria por licencia ante error transitorio y limpieza ante
+  `403 invalid_license`. `link_url` solo se abre si es `http(s)`; `title`/`body` son texto.
+- **Banner de versión:** `HubUpdateBanner` muestra `unsupported` (peligro), `outdated`
+  (aviso) o límite de instalaciones según el heartbeat.
+- **Operación en el hub:** release destacada genera aviso `release`
+  (`cmd/admin release create ... -highlighted`), avisos manuales con `notification
+  create/publish`, feedback recibido con `feedback triage list -project erp -status
+  pending` (ver `customer-hub/docs/integration/erp.md` §5).
+- **Verificación rápida:** `GET /api/v1/hub/status` → `configured:true` y heartbeat con
+  `checked_at`; `GET /api/v1/hub/notifications` con token admin → lista vacía o avisos
+  publicados (no `403 invalid_license` si la licencia está vigente); enviar un feedback
+  desde el menú → mensaje de éxito o de cola. Tests automatizados:
+  `go test ./internal/customerhub`; frontend `pnpm exec vitest run
+  src/services/__tests__/hubService.service.test.ts src/components/hub
+  src/layouts/main/__tests__/NotificationsBell.test.tsx`.
+
 ## 5. Revocación / baja del pack
 
 - **Modo firmado (default) — inmediata (remoto no posible por diseño):** pedir al cliente
@@ -486,6 +527,7 @@ cliente: al vencer, bloqueo con rescate web.
 - [ ] `LICENSE_FILE` apunta a la licencia instalada y legible por el usuario del servicio.
 - [ ] Modo firmado: `LICENSE_PUBLIC_KEY` = la pública del par con el que se firmó y el archivo es el JSON firmado.
 - [ ] Modo customer-hub (si aplica): `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY` definidas; `LICENSE_FILE` contiene la clave opaca (`K7M2P-...`, no un JSON firmado); `GET /api/v1/system/license` → `active` (o `grace`) con edición/módulos/`branch_limit` equivalentes; si fue migración, existe el backup `backups/license-pre-hub-*.json.bak`.
+- [ ] Integración hub (si aplica): `GET /api/v1/hub/status` → `configured:true` y heartbeat reciente (sin `heartbeat_error`); `license/` contiene `installation-id` legible (`0600`); campana muestra avisos publicados o vacío; feedback de prueba desde **Ayuda y sugerencias** responde éxito o cola sin exponer claves.
 - [ ] `GET /api/v1/system/license` → `active` (o `grace` si aplica).
 - [ ] `GET /api/v1/users/me` → `entitlements.modules` incluye `"bi"` (si el cliente compró BI).
 - [ ] `LICENSE_ENFORCE=true` recién ahora. Reiniciar.
@@ -512,6 +554,11 @@ cliente: al vencer, bloqueo con rescate web.
 | Terminal → 403 `BRANCH_INACTIVE`                       | La sucursal de esa terminal está desactivada                     | Reactivar la sucursal (consume cuota) o retirar la terminal       |
 | PUT de licencia → 400 "public key not configured"      | `LICENSE_PUBLIC_KEY` vacía                                       | Cargar la pública en `.env.docker` y recrear el contenedor backend |
 | Evaluación ya vencida en un install recién actualizado | El ancla `system_installation` se sembró al aplicar la migración | Normal: 30 días desde el update. Activación adelantada vía §4b     |
+| `GET /api/v1/hub/status` → `configured:false`          | Falta `CUSTOMER_HUB_BASE_URL` o `CUSTOMER_HUB_API_KEY`           | Completar `.env.docker` y recrear backend; log `customer_hub_without_api_key` |
+| `heartbeat_error:"invalid_api_key"` / feedback 502 `HUB_CONFIG_ERROR` | API key incorrecta/rotada en el hub                            | Corregir `CUSTOMER_HUB_API_KEY` en `.env.docker` y recrear backend |
+| Campana sin avisos y `GET /api/v1/hub/notifications` → 403 `invalid_license` | Licencia vencida/revocada/no existe para el proyecto del hub | Verificar estado de la licencia en el hub (§4d/§5)                |
+| Feedback responde `queued` (`202`)                     | Hub caído o sin conectividad desde el backend                    | Verificar conectividad; se reintenta con la cola local (`feedback-queue.json`) sin perder el envío |
+| `GET /api/v1/hub/status` → `installation_limit_reached` | El plan en el hub alcanzó `max_installations`                  | Ampliar `max_installations` o consolidar instalaciones en el hub   |
 
 ## 9. Verificación E2E ejecutada (2026-09-21, dev)
 
