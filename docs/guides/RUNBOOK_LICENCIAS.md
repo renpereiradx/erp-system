@@ -1,8 +1,9 @@
-# RUNBOOK — Licencias BI Pack Premium (2026-10 · v2.5 cuota de sucursales · rutas unificadas ~/licencias)
+# RUNBOOK — Licencias BI Pack Premium (2026-12 · v2.9 modo online customer-hub · v2.5 cuota de sucursales · rutas unificadas ~/licencias)
 
-**Plan:** [PLAN_BI_PACK_PREMIUM.md](../../conductor/PLAN_BI_PACK_PREMIUM.md) (ADR-1/ADR-4, F6) · **v2.0:** REQ_BIPACK (RF-025..029, RN-08/09)
-**Implementación:** BE `9dd9942` (licencias) + v2.0 2026-09-28 `441046e` (trial/bloqueo/rescate) + v2.1 2026-09-29 (auditoría: permiso `license:write`, licencia vencida→Core, ancla fail-open) + **v2.5 2026-10-30 `9d23dec`/FE `71c1507` (cuota de sucursales, §4c)** · FE `b3ab4eb` + v2.0 `91b41de` (gate de licencia) + v2.1 (instalación desde Configuración, auto-recuperación del gate)
-**Audiencia:** vendedor / ops — emisión, instalación, evaluación, bloqueo, rescate web, renovación y deploy prod.
+**Plan:** [PLAN_BI_PACK_PREMIUM.md](../../conductor/PLAN_BI_PACK_PREMIUM.md) (ADR-1/ADR-4, F6) · **v2.0:** REQ_BIPACK (RF-025..029, RN-08/09) · **v2.9:** REQ_BIPACK RF-037/038, RN-15
+**Implementación:** BE `9dd9942` (licencias) + v2.0 2026-09-28 `441046e` (trial/bloqueo/rescate) + v2.1 2026-09-29 (auditoría: permiso `license:write`, licencia vencida→Core, ancla fail-open) + **v2.5 2026-10-30 `9d23dec`/FE `71c1507` (cuota de sucursales, §4c)** · **v2.9 2026-12-16 `dd87267` (modo customer-hub opt-in + instalador hub-aware, §4d)** · FE `b3ab4eb` + v2.0 `91b41de` (gate de licencia) + v2.1 (instalación desde Configuración, auto-recuperación del gate)
+**Guía del modo online:** [business_management/docs/guides/licensing-hub.md](../../business_management/docs/guides/licensing-hub.md) · **Integración hub:** `customer-hub/docs/integration/erp.md`
+**Audiencia:** vendedor / ops — emisión, instalación, evaluación, bloqueo, rescate web, renovación, migración al modo online y deploy prod.
 
 ---
 
@@ -18,24 +19,38 @@
 - **Licencia Core+BI:** perpetua (`expires_at: null`, `-modules bi`) — todo el pack, terminales
   sin límite. La evaluación vigente también cuenta como Premium para las terminales.
 - Catálogo de paquetes para el cliente (comercial/soporte): `docs/guides/GUIDE_PAQUETES_CLIENTE.md`.
-- La licencia es un **archivo JSON firmado (ed25519)**; el backend la lee en boot con
-  **hot-reload por mtime**: instalar, renovar o revocar no requiere reinicio.
+- La licencia tiene **dos modos** (v2.9):
+  - **Default — archivo JSON firmado (ed25519):** el backend la lee en boot con
+    **hot-reload por mtime** (instalar, renovar o revocar no requiere reinicio), sin
+    internet y con `LICENSE_PUBLIC_KEY` en `.env.docker`.
+  - **Opt-in — clave opaca online contra customer-hub:** se activa solo definiendo
+    `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY`. `LICENSE_FILE` guarda la clave opaca
+    (`K7M2P-...`), `LICENSE_PUBLIC_KEY` no se usa y el backend verifica
+    `GET /v1/license/verify` del hub al arrancar y cada 6 h (`LICENSE_HUB_REFRESH`).
+    `valid:false` es autoritativo (revocación/expiración remota); ante error de red,
+    timeout, 5xx o 429 usa la última verificación válida **cacheada en memoria** hasta
+    `LICENSE_HUB_GRACE_DAYS` (default 14 días) — un reinicio del backend pierde esa caché.
+    **No hay conversión automática entre formatos**; migrar un cliente es un corte
+    coordinado (§4d) y el modo firmado sigue siendo el default.
 - `LICENSE_ENFORCE=true` (default en installs del instalador) activa el control; **ni el admin
   lo bypasea**. `false` solo en dev (fail-open, sin trial ni bloqueos).
 - El rescate es **web** y requiere el permiso `license:write` (administrador — v2.1): desde
   la pantalla de bloqueo **o Configuración → Licencia → "Instalar licencia…"** se carga el
-  `license.json` (PUT `/api/v1/system/license`), el backend verifica la firma antes de
-  persistir (un archivo vencido se rechaza con 400) y el sistema desbloquea en caliente. No
-  hace falta SSH.
+  `license.json` firmado (modo default) o el texto de la clave opaca (modo customer-hub)
+  con PUT `/api/v1/system/license`; el backend verifica la firma o la clave contra el hub
+  antes de persistir (un candidato inválido/vencido se rechaza con 400) y el sistema
+  desbloquea en caliente. No hace falta SSH.
 - Una licencia firmada pero VENCIDA (demo) **degrada a Core**: BI apagado, ERP operativo —
-  no bloquea el sistema ni re-regala la evaluación (v2.1). Solo la evaluación agotada sin
+  no bloquea el sistema ni re-regala la evaluación (v2.1); en modo hub `reason: expired`
+  también degrada a Core conservando la cuota de sucursales. Solo la evaluación agotada sin
   licencia bloquea; el reloj del trial siempre corre desde el primer arranque.
 - **Sucursales (v2.5, RN-BIPACK-12):** toda instalación opera **1 sucursal ACTIVA** (MAIN
   la consume) — evaluación incluida. Cada sucursal adicional se paga y viaja en el campo
   firmado `branch_limit` (`-branches` al emitir; default 1). Crear o REACTIVAR una
   sucursal por encima de la cuota responde 403 `LICENSE_BRANCH_LIMIT`; desactivar libera
   el lugar. La cuota es independiente del pack BI (existe Core multi-sucursal) y las
-  licencias emitidas antes de v2.5 quedan **ilimitadas** (§4c situación F).
+  licencias emitidas antes de v2.5 quedan **ilimitadas** (§4c situación F). En modo hub la
+  cuota sale de `plan.limits.branch_limit` (0/ausente = ilimitado).
 
 ## 2. Emisión (máquina del VENDEDOR — la clave privada jamás viaja)
 
@@ -167,6 +182,23 @@ tar czf erp-release-<v>.tar.gz erp-release-<v>/
   de arriba es el flujo normal.
 - Detalle completo del lado del cliente: [`GUIDE_INSTALACION_NUEVO_CLIENTE.md`](GUIDE_INSTALACION_NUEVO_CLIENTE.md) §2.1 y §5.
 
+### 2d. Emisión en customer-hub (modo online opt-in, v2.9)
+
+En modo online la clave la emite el hub central (`K7M2P-...`, 25 caracteres; se muestra una
+sola vez y el hub guarda solo su hash). Se emite por `cmd/admin`, `/v1/admin/...` o el
+frontend Flutter — ver `customer-hub/docs/integration/README.md` y
+[`business_management/docs/guides/licensing-hub.md`](../../business_management/docs/guides/licensing-hub.md):
+
+1. Plan del proyecto con `features`/`limits` equivalentes a la licencia comercial:
+   `{"edition":"core+bi","modules":["bi"]}` y `{"branch_limit": 3}` (Core:
+   `{"edition":"core","modules":["core"]}`; sin cuota: omitir `branch_limit` o `0` =
+   ilimitado, RN-12).
+2. Emitir la licencia al cliente: `cmd/admin license issue -project <slug> -client <uuid>
+   -plan <code>` — sin `-valid-until` es perpetua; con `-valid-until` solo demos/plazos.
+3. Entregar la clave (`K7M2P-...`) por canal seguro; si se pierde se emite otra (no se
+   recupera el hash). No hay conversión automática desde un `license.json` firmado: para
+   pasar un cliente existente al hub ver §4d.
+
 ## 3. Instalación (servidor del CLIENTE)
 
 **Vía instalador (v2.0, recomendada):** `install.sh` acepta `--license <archivo.json>`
@@ -176,10 +208,20 @@ el mount del contenedor, y el `.env.docker` se genera con `LICENSE_ENFORCE=true`
 `LICENSE_PUBLIC_KEY` + `LICENSE_TRIAL_DAYS=30`. Sin `--license`, la instalación arranca en
 evaluación (30 días) y ya puede rescatar por web (la pública, si se pasó, hace el resto).
 
+**Modo customer-hub (opt-in, v2.9):** agregar `--customer-hub-url https://hub...` +
+`--customer-hub-api-key ch_...` (o las env `CUSTOMER_HUB_BASE_URL`/`CUSTOMER_HUB_API_KEY`)
+y pasar en `--license` un archivo de texto con la clave opaca (`K7M2P-...`): no se exige ni
+se usa `--license-public-key`. La API key es preflight obligatorio (sin ella el instalador
+corta); valida la forma de la clave y escribe `CUSTOMER_HUB_*` (+ `LICENSE_HUB_*`
+opcionales) en el `.env.docker` nuevo o conservado. Los updates heredan la config de
+`.env.docker` sin repetir flags. Detalle y rollback: §4d y
+[`business_management/docs/guides/licensing-hub.md`](../../business_management/docs/guides/licensing-hub.md).
+
 **Manual (servidor existente):**
 
 1. Copiar `license.json` al servidor (default: junto al binario, `./license.json`; cualquier ruta
-   sirve configurando `LICENSE_FILE`).
+   sirve configurando `LICENSE_FILE`). En modo customer-hub, copiar la clave opaca como
+   contenido de texto de `license.json` (o usar `LICENSE_HUB_KEY` si el archivo no existe).
 2. Configurar en el `.env` (o environment del servicio):
 
    ```ini
@@ -189,9 +231,20 @@ evaluación (30 días) y ya puede rescatar por web (la pública, si se pasó, ha
    LICENSE_ENFORCE=true          # SOLO después de verificar el punto 3
    ```
 
+   Modo customer-hub (sin `LICENSE_PUBLIC_KEY`; `LICENSE_FILE` contiene la clave opaca):
+
+   ```ini
+   CUSTOMER_HUB_BASE_URL=https://hub.ejemplo.com
+   CUSTOMER_HUB_API_KEY=ch_...
+   LICENSE_FILE=./license.json
+   LICENSE_HUB_GRACE_DAYS=14     # opcional (default 14)
+   LICENSE_HUB_REFRESH=6h        # opcional (default 6h)
+   LICENSE_ENFORCE=true
+   ```
+
 3. Verificación pre-flip (con `LICENSE_ENFORCE=false` o antes de reiniciar):
    `curl -s -H "Authorization: Bearer <token>" http://localhost:5050/api/v1/system/license`
-   → `"status":"active"` + `days_remaining` razonable.
+   → `"status":"active"` + `days_remaining` razonable (en modo hub, `active` o `grace`).
 
 ## 4. Renovación
 
@@ -201,6 +254,11 @@ evaluación (30 días) y ya puede rescatar por web (la pública, si se pasó, ha
 3. Al siguiente request el backend recarga por mtime: `system/license` debe reportar
    `active` con el nuevo vencimiento. **Sin reinicio.**
 
+En modo customer-hub (v2.9) los entitlements salen del plan del hub: para cambiar edición,
+cuota o vencimiento se gestiona la licencia/plan en el hub y la próxima reverificación (≤6 h)
+o una recarga de clave aplica el cambio; si se emite una clave nueva, instalarla por archivo
+o rescate web (§4b) fuerza verificación inmediata.
+
 ## 4b. Activación / rescate web (v2.0 — post-evaluación o post-venta)
 
 Cuando la instalación está bloqueada (evaluación agotada sin licencia) o el cliente compró
@@ -208,21 +266,25 @@ después de probar:
 
 1. El cliente entra con su usuario (el login NO está bloqueado): verá la pantalla
    **"Licencia requerida"** con el estado y el botón **Cargar licencia**.
-2. Entregarle el `license.json` (email/pendrive) y que lo seleccione ahí. Alternativa
-   programática:
+2. Entregarle el `license.json` firmado (modo default) o el texto de la clave opaca
+   `K7M2P-...` (modo customer-hub) y que lo seleccione ahí. Alternativa programática (modo
+   firmado con `@license.json`; en hub reemplazar el cuerpo por la clave):
    ```bash
    curl -s -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
         --data-binary @license.json http://localhost:5050/api/v1/system/license
    ```
 3. Respuesta 200 + snapshot `"status":"active"` → el sistema desbloquea **en caliente** (el
-   FE reinicia la app al segundo). Un candidato inválido responde 400 `LICENSE_INVALID` con el
-   motivo y NO pisa la licencia existente.
+   FE reinicia la app al segundo). Un candidato inválido/vencido o una clave que el hub
+   rechaza/errónea responde 400 `LICENSE_INVALID` con el motivo y NO pisa la licencia
+   existente; un fallo de escritura responde 500 `LICENSE_WRITE_FAILED`.
 4. Si el bloqueo aparece SIN poder loguear (olvidos de contraseña aparte), el path manual
-   sigue siendo copiar el archivo a `$ERP_ROOT/business_management/license/license.json` — el
-   hot-reload lo aplica igual.
+   sigue siendo copiar el archivo (o la clave opaca como contenido) a
+   `$ERP_ROOT/business_management/license/license.json` — el hot-reload lo aplica igual.
 
-Requisito: `LICENSE_PUBLIC_KEY` configurada (el instalador la pide; sin ella el backend no
-puede verificar NINGUNA licencia ni rescatar).
+Requisito: en modo firmado, `LICENSE_PUBLIC_KEY` configurada (el instalador la pide; sin ella
+el backend no puede verificar NINGUNA licencia ni rescatar). En modo customer-hub,
+`CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY` y el hub alcanzable (el rescate valida la
+clave online antes de persistirla).
 
 ## 4c. Sucursales — pasos por situación (v2.5 — RN-BIPACK-12)
 
@@ -281,7 +343,8 @@ La evaluación corre con **1 sucursal** (MAIN). Dos caminos:
 ### F. Instalación existente con licencia PRE-v2.5 (sin `branch_limit`)
 
 Las licencias emitidas antes del 2026-10-30 no traen el campo: la instalación queda
-**sin límite de sucursales para siempre** (la compra perpetua no se retro-limita). Para
+**sin límite de sucursales para siempre** (la compra perpetua no se retro-limita). En modo
+customer-hub la equivalencia es no definir `branch_limit` (o 0) en `plan.limits`. Para
 pasar un cliente existente al modelo por sucursal:
 
 1. Acordar la comercialmente (cuántas sucursales paga, precio por extra).
@@ -314,13 +377,89 @@ sucursal "cerrada" no puede seguir vendiendo por sus cajas). Caminos:
 2. Mudanza → situación C, paso 4: re-vincular o recrear la terminal en la nueva.
 3. Cierre definitivo → retirar la terminal (desactivarla en Configuración → Terminales).
 
+## 4d. Modo online customer-hub: migrar un cliente y rollback (v2.9 — opt-in)
+
+Actualizar el binario **no cambia** el modo: sin `CUSTOMER_HUB_BASE_URL` el backend sigue
+verificando el JSON firmado Ed25519 y el instalador conserva `.env.docker` +
+`license/license.json` en updates normales. Migrar un cliente al hub es un corte coordinado
+por cliente; **no existe conversión automática** entre el JSON firmado y la clave opaca
+(guía completa: [`business_management/docs/guides/licensing-hub.md`](../../business_management/docs/guides/licensing-hub.md)).
+
+### Migración (cliente existente)
+
+1. **Espejar la licencia en customer-hub:** crear cliente + licencia con la misma
+   edición/módulos (`edition`, `modules`), la misma cuota (`branch_limit`; las licencias
+   pre-v2.5 sin cuota se replican omitiendo el límite o `0` = ilimitado) y `valid_until`
+   nulo si la compra fue perpetua. Entregar la clave opaca (`K7M2P-...`) al operador.
+2. **Backup del `license.json` firmado** (es el rollback): copiarlo aparte. Si se migra con
+   el instalador y clave nueva, éste respalda el firmado automáticamente en
+   `$ERP_ROOT/backups/license-pre-hub-<fecha>.json.bak` antes de reemplazarlo — verificar
+   que exista.
+3. **Corte coordinado (en la misma corrida)** — con el instalador hub-aware (recomendado:
+   escribe env + clave y recrea el backend en el paso 11):
+
+   ```bash
+   printf '%s\n' 'K7M2P-...' > ~/licencia-hub.txt       # archivo con la clave emitida
+   sudo ./business_management/deploy/scripts/install.sh \
+     --profile <laptop|server> --yes \
+     --customer-hub-url https://hub.ejemplo.com \
+     --customer-hub-api-key ch_... \
+     --license ~/licencia-hub.txt
+   ```
+
+   El instalador valida la API key como preflight (sin ella corta), valida la forma de la
+   clave opaca (rechaza un JSON firmado), actualiza `CUSTOMER_HUB_*` en `.env.docker`,
+   reemplaza `license/license.json` y deja backup del firmado previo. En un update hereda
+   perfil/puertos/cliente de la instalación previa.
+
+   - **Manual** (sin instalador): editar `.env.docker` con `CUSTOMER_HUB_BASE_URL` +
+     `CUSTOMER_HUB_API_KEY` (+ `LICENSE_HUB_*` si aplica), reemplazar el **contenido** de
+     `license/license.json` por la clave opaca (texto plano; quitar el JSON firmado) y
+     recrear el backend (`cd $ERP_ROOT/business_management && docker compose --profile
+     <laptop|server> up -d --force-recreate backend`). Hacer las tres cosas juntas: activar
+     la URL dejando el JSON firmado en `LICENSE_FILE`, o poner la clave con el modo legacy
+     activo, deja la instalación bloqueada (`invalid`) hasta el rescate.
+   - **Alternativa con rescate web:** mover/retirar el `license.json` firmado, activar el hub
+     y recrear el backend (arranca bloqueado con datos intactos); cargar la clave por
+     `PUT /api/v1/system/license` o la pantalla de bloqueo (§4b), que la valida contra el hub
+     y desbloquea en caliente. El instalador corta si se activa hub sin clave nueva y el
+     `license.json` firmado sigue en destino.
+4. **Verificar:** Configuración → Licencia / `GET /api/v1/system/license` →
+   `"status":"active"` (o `grace` si el hub no responde pero hay caché válida), con edición,
+   cliente, módulos y `branch_limit` equivalentes a la licencia previa. De ahí en más:
+   reverificación cada 6 h; si el hub se cae, la última verificación válida cacheada **en
+   memoria** sostiene 14 días — un reinicio del backend durante la caída pierde esa caché.
+
+### Rollback (simétrico)
+
+1. Quitar `CUSTOMER_HUB_BASE_URL` (y `CUSTOMER_HUB_API_KEY`/`LICENSE_HUB_*`) de
+   `$ERP_ROOT/business_management/.env.docker`.
+2. Restaurar el `license.json` firmado desde el backup (automático
+   `backups/license-pre-hub-*.json.bak` o copia manual) en
+   `$ERP_ROOT/business_management/license/license.json`.
+3. Recrear el backend (`cd $ERP_ROOT/business_management && docker compose --profile
+   <laptop|server> up -d --force-recreate backend`).
+4. Verificar `GET /api/v1/system/license` → `active`. El modo firmado nunca dejó de existir en
+   el binario: no hace falta reinstalar ni reemitir la licencia. El instalador hereda
+   `CUSTOMER_HUB_BASE_URL` de `.env.docker`, así que un update posterior sigue en legacy solo
+   si la URL quedó efectivamente removida.
+
 ## 5. Revocación / baja del pack
 
-- **Inmediata (remoto no posible por diseño):** pedir al cliente borrar `license.json` — o
-  hacerlo en una visita/remoto acordado. Al desaparecer el archivo el pack se apaga en caliente
-  (`403 MODULE_NOT_LICENSED`, nav BI desaparece, landing pasa a `/pedidos`).
-- **Expiración natural:** dejar pasar `expires_at` (+ `LICENSE_GRACE_DAYS` si se pactó). El FE
-  muestra banner de aviso desde 30 días antes.
+- **Modo firmado (default) — inmediata (remoto no posible por diseño):** pedir al cliente
+  borrar `license.json` — o hacerlo en una visita/remoto acordado. Al desaparecer el archivo
+  el pack se apaga en caliente (`403 MODULE_NOT_LICENSED`, nav BI desaparece, landing pasa a
+  `/pedidos`).
+- **Modo customer-hub (opt-in, v2.9) — revocación remota:** revocar la licencia en el hub
+  (`cmd/admin license revoke -id <uuid> [-reason ...]` o panel). El backend recibe
+  `valid:false` autoritativo en la próxima verificación (≤6 h) y lo aplica sin usar la caché
+  de gracia. También se puede retirar el archivo local; sin archivo/clave el estado pasa a
+  `none`.
+- **Expiración natural:** dejar pasar `expires_at` (+ `LICENSE_GRACE_DAYS` si se pactó). En
+  modo hub, `valid_until` del plan/licencia; el FE muestra banner de aviso desde 30 días
+  antes.
+- **Datos:** el gate es de acceso en runtime; revocar o expirar nunca borra datos ni el
+  historial del BI.
 
 ## 6. Provisioning de instalaciones existentes (v2.1)
 
@@ -344,14 +483,16 @@ cliente: al vencer, bloqueo con rescate web.
 ## 7. Checklist de deploy prod
 
 - [ ] `LICENSE_FILE` apunta a la licencia instalada y legible por el usuario del servicio.
-- [ ] `LICENSE_PUBLIC_KEY` = la pública del par con el que se firmó.
+- [ ] Modo firmado: `LICENSE_PUBLIC_KEY` = la pública del par con el que se firmó y el archivo es el JSON firmado.
+- [ ] Modo customer-hub (si aplica): `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY` definidas; `LICENSE_FILE` contiene la clave opaca (`K7M2P-...`, no un JSON firmado); `GET /api/v1/system/license` → `active` (o `grace`) con edición/módulos/`branch_limit` equivalentes; si fue migración, existe el backup `backups/license-pre-hub-*.json.bak`.
 - [ ] `GET /api/v1/system/license` → `active` (o `grace` si aplica).
 - [ ] `GET /api/v1/users/me` → `entitlements.modules` incluye `"bi"` (si el cliente compró BI).
 - [ ] `LICENSE_ENFORCE=true` recién ahora. Reiniciar.
 - [ ] Smoke post-deploy: `GET /dashboard/summary` con token admin → 200 (con pack) o 403
       `MODULE_NOT_LICENSED` (ERP Core, esperado).
-- [ ] Sin `LICENSE_PUBLIC_KEY` con enforcement ON la instalación queda **ERP Core por diseño**
-      (fail-closed): el log muestra `license_enforce_without_public_key`.
+- [ ] Modo firmado sin `LICENSE_PUBLIC_KEY` con enforcement ON la instalación queda **ERP Core por diseño**
+      (fail-closed): el log muestra `license_enforce_without_public_key`. En modo hub el log
+      análogo es `license_hub_without_api_key`: corregir la API key y recrear el backend.
 
 ## 8. Troubleshooting
 
@@ -360,11 +501,12 @@ cliente: al vencer, bloqueo con rescate web.
 | `status:"none"` con archivo presente                   | `LICENSE_FILE` apunta a otra ruta / permisos                     | Verificar ruta y usuario del servicio                              |
 | `status:"invalid"` — signature verification failed     | Licencia de otro cliente, o archivo editado a mano               | Re-emitir (§2b)                                                    |
 | `status:"invalid"` — public key not configured         | Falta `LICENSE_PUBLIC_KEY`                                       | Cargar la pública y reiniciar                                      |
+| `status:"invalid"` en modo hub (`hub unavailable`, `401`, `invalid_license`) | URL/API key incorrecta, hub caído o JSON firmado usado como clave opaca | Verificar `CUSTOMER_HUB_BASE_URL`/`CUSTOMER_HUB_API_KEY` y conectividad; si es formato cruzado, restaurar backup y hacer el corte de §4d |
 | `status:"expired"`                                     | Venció (+grace consumido)                                        | Renovar (§4)                                                       |
 | 403 `MODULE_NOT_LICENSED` con licencia `active`        | `modules` de la licencia no incluye `"bi"`                       | Re-emitir con `-modules bi`                                        |
 | FE no muestra BI tras renovar                          | Entitlements en cache de sesión                                  | Re-login o esperar al 403+refresh (revocación en caliente)         |
-| Pantalla "Licencia requerida" (todo bloqueado)         | Evaluación agotada sin licencia                                  | Rescate web (§4b): cargar `license.json` desde la propia pantalla  |
-| PUT de licencia → 400 `LICENSE_INVALID`                | Firma inválida / clave pública incorrecta / archivo corrupto     | Verificar que la pública sea la del par vendedor; re-emitir (§2b)  |
+| Pantalla "Licencia requerida" (todo bloqueado)         | Evaluación agotada sin licencia                                  | Rescate web (§4b): cargar `license.json` o la clave opaca desde la propia pantalla |
+| PUT de licencia → 400 `LICENSE_INVALID`                | Firma inválida / clave pública incorrecta / archivo corrupto / clave hub rechazada | Verificar que la pública sea la del par vendedor (legacy) o la clave emitida en el hub (modo hub); re-emitir (§2b/§2d) |
 | Alta/reactivar sucursal → 403 `LICENSE_BRANCH_LIMIT`   | La instalación está en su cuota de sucursales activas (v2.5)     | Vender la sucursal adicional y re-emitir con `-branches` mayor (§4c) |
 | Terminal → 403 `BRANCH_INACTIVE`                       | La sucursal de esa terminal está desactivada                     | Reactivar la sucursal (consume cuota) o retirar la terminal       |
 | PUT de licencia → 400 "public key not configured"      | `LICENSE_PUBLIC_KEY` vacía                                       | Cargar la pública en `.env.docker` y recrear el contenedor backend |

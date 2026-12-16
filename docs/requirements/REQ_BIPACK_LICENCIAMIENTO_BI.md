@@ -6,11 +6,11 @@
 |:------|:------|
 | Módulo | Licenciamiento de módulos — pack "BI Premium" |
 | Código | BIPACK |
-| Versión del documento | v2.8 |
-| Estado | Implementado (F0-F6, 2026-09-21) · v1.1 estadísticas relacionales (2026-09-22) · v2.0 modelo de evaluación y rescate (2026-09-28) · v2.1 correcciones de auditoría (2026-09-29) · v2.2 límite de terminales sin pack (RN-10) · v2.3 evaluación acortada a 30 días (2026-10-07) · v2.4 analítica de compras agregada (PLAN_ANALITICA_COMPRAS, 2026-10-22) · v2.5 cuota de sucursales por licencia (Implementado 2026-10-30: BE 9d23dec, FE 71c1507 — ver RF-036/RN-12) · v2.6 auditoría pasa a Core (Implementado 2026-11-09: BE 725e3e1, FE c303eae1 — ver RN-13) · v2.7 centro de notificaciones entra al pack (Implementado 2026-11-10: BE d215e89, FE e27507e2 — ver RN-14) · **v2.8 reporte de descuentos con filtro por campaña (Implementado 2026-11-30 — ver changelog)** — trazabilidad en las tablas RF/RN |
-| Fecha | 2026-11-30 (v2.8) · 2026-11-10 (v2.7) |
-| Fuentes | [conductor/PLAN_BI_PACK_PREMIUM.md](../conductor/PLAN_BI_PACK_PREMIUM.md) (plan + decisiones ADR 1-7) · [guides/RUNBOOK_LICENCIAS.md](../guides/RUNBOOK_LICENCIAS.md) (operación) |
-| Implementación | Backend `9dd9942` + `146172c` · v2.0: `441046e` · Frontend `b3ab4eb` + `26178ff` · v2.0: `91b41de` · Wrapper `809b549` + v2.0 `d95489b` · v2.1 (auditoría): correcciones del 2026-09-29 |
+| Versión del documento | v2.9 |
+| Estado | Implementado (F0-F6, 2026-09-21) · v1.1 estadísticas relacionales (2026-09-22) · v2.0 modelo de evaluación y rescate (2026-09-28) · v2.1 correcciones de auditoría (2026-09-29) · v2.2 límite de terminales sin pack (RN-10) · v2.3 evaluación acortada a 30 días (2026-10-07) · v2.4 analítica de compras agregada (PLAN_ANALITICA_COMPRAS, 2026-10-22) · v2.5 cuota de sucursales por licencia (Implementado 2026-10-30: BE 9d23dec, FE 71c1507 — ver RF-036/RN-12) · v2.6 auditoría pasa a Core (Implementado 2026-11-09: BE 725e3e1, FE c303eae1 — ver RN-13) · v2.7 centro de notificaciones entra al pack (Implementado 2026-11-10: BE d215e89, FE e27507e2 — ver RN-14) · v2.8 reporte de descuentos con filtro por campaña (Implementado 2026-11-30 — ver changelog) · **v2.9 licenciamiento online opt-in contra customer-hub + instalador hub-aware (Implementado 2026-12-16: BE dd87267 — ver RF-037/038/RN-15)** — trazabilidad en las tablas RF/RN |
+| Fecha | 2026-12-16 (v2.9) · 2026-11-30 (v2.8) · 2026-11-10 (v2.7) |
+| Fuentes | [conductor/PLAN_BI_PACK_PREMIUM.md](../conductor/PLAN_BI_PACK_PREMIUM.md) (plan + decisiones ADR 1-7) · [guides/RUNBOOK_LICENCIAS.md](../guides/RUNBOOK_LICENCIAS.md) (operación) · [business_management/docs/guides/licensing-hub.md](../../business_management/docs/guides/licensing-hub.md) (modo online) |
+| Implementación | Backend `9dd9942` + `146172c` · v2.0: `441046e` · Frontend `b3ab4eb` + `26178ff` · v2.0: `91b41de` · Wrapper `809b549` + v2.0 `d95489b` · v2.1 (auditoría): correcciones del 2026-09-29 · v2.9: BE `dd87267` (modo customer-hub) + instalador hub-aware |
 | Audiencia | Dirección, comerciales, soporte, ingeniería |
 
 ---
@@ -74,6 +74,17 @@ aparece en caliente, al segundo.
   fecha de vencimiento, la firma deja de coincidir y el sistema lo rechaza. Si solo lo
   "reformatea" (espacios, saltos de línea), sigue funcionando: la firma cubre el contenido.
 
+### 3.2.1 Dos modos de licencia (v2.9)
+
+| | **Firmado Ed25519 (default)** | **Clave opaca online (opt-in)** |
+|:--|:--|:--|
+| Activación | modo por defecto si `CUSTOMER_HUB_BASE_URL` está vacío | definir `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY` |
+| Licencia | `license.json` firmado + `LICENSE_PUBLIC_KEY` | clave opaca `K7M2P-...` en `LICENSE_FILE` (o `LICENSE_HUB_KEY`) |
+| Verificación | local, sin internet | `GET /v1/license/verify` del customer-hub con `X-API-Key` y `X-License-Key`; reverifica cada 6 h por defecto |
+| Caída del hub | no aplica | la última verificación válida en caché (memoria del proceso) sostiene hasta `LICENSE_HUB_GRACE_DAYS` (14 días por defecto); un reinicio pierde la caché |
+| Revocación | quitar el archivo (local) | remota: `valid:false` es autoritativo y aplica en la próxima verificación; `expired` degrada a Core conservando la cuota |
+| Conversión | **no existe conversión automática** entre formatos: actualizar el binario conserva el modo firmado; migrar un cliente al hub es un corte coordinado con rollback (RUNBOOK §4d) | ídem |
+
 ### 3.3 Estados de la instalación (v2.0)
 
 | Estado | Comportamiento |
@@ -104,8 +115,10 @@ Complementos del modelo de estados:
    privada) y se la entrega al cliente.
 3. **Instalación**: se copia el archivo al servidor y se activa el control
    (`LICENSE_ENFORCE=true`, una sola vez, siguiendo el runbook).
-4. **Uso**: el sistema verifica la licencia en cada consulta BI. No necesita internet: todo
-   es local, no hay "llamadas a casa" ni telemetría.
+4. **Uso**: el sistema verifica la licencia en cada consulta BI. En el modo firmado default
+   no necesita internet: todo es local, no hay "llamadas a casa" ni telemetría. En el modo
+   online opt-in (v2.9) consulta al customer-hub al arrancar y cada 6 h, con ventana de
+   gracia ante caídas.
 5. **Renovación / upgrade**: nueva licencia sobre la anterior — en caliente (solo para
    licencias con plazo; la venta normal no vence, RN-07). Ídem para habilitar una
    sucursal adicional (v2.5): re-emisión con cuota mayor cargada desde la web.
@@ -121,6 +134,9 @@ Complementos del modelo de estados:
   (`LICENSE_ENFORCE`), igual que podría tocar la base de datos: eso escapa al alcance
   (ver RNF-02 y la decisión en el plan). La firma digital cubre el caso normal: nadie puede
   *fabricar* acceso desde dentro del sistema.
+- En modo customer-hub (v2.9) el archivo contiene la clave opaca en texto plano (permisos
+  `0600` al instalarla/rescatarla); `LICENSE_HUB_KEY` es una clave inicial de respaldo si no
+  hay archivo. La clave nunca se registra en logs y el hub solo guarda su hash.
 
 ---
 
@@ -142,6 +158,9 @@ Complementos del modelo de estados:
   `system_installation`); agotada, bloqueo total salvo login/logout/refresh y
   `/system/license` (ver + **carga de licencia vía PUT** = rescate web sin tocar el
   servidor). El instalador fija `LICENSE_ENFORCE=true` por defecto.
+- **Modo online opt-in contra customer-hub (v2.9):** verificación de claves opacas con
+  gracia ante caídas y revocación remota, manteniendo el modo firmado como default y sin
+  conversión automática entre formatos.
 
 **Fuera:**
 
@@ -201,6 +220,8 @@ Complementos del modelo de estados:
 | RF-BIPACK-034 | El sistema debe desglosar las compras por proveedor (monto, órdenes, orden promedio, última compra; paginado y ordenable server-side) y por usuario comprador. | Obligatorio | Implementado | `GET /purchase-analytics/by-supplier(+dr)` · `by-buyer(+dr)`; pantalla FE Proveedores y Compradores |
 | RF-BIPACK-035 | El sistema debe comparar dos ventanas de compras (período vs su ventana previa equivalente, o dos rangos explícitos) en monto, órdenes, unidades, orden promedio y proveedores, con variaciones relativas y rangos mostrados inclusivos. | Obligatorio | Implementado | `GET /purchase-analytics/compare`; pantalla FE Comparativa; ventanas a medias son 400 (BR-4b) |
 | RF-BIPACK-036 | **(v2.5, propuesto)** La licencia debe declarar una cuota de sucursales activas (`branch_limit` dentro del payload firmado; ausente = ilimitado — compatibilidad con licencias ya emitidas). Crear (`POST`) o reactivar una sucursal por encima de la cuota responde 403 `LICENSE_BRANCH_LIMIT` con mensaje comercial; desactivar una sucursal libera su lugar; **la evaluación opera con 1 sucursal (enmienda del owner 2026-10-30 al aprobar — cierra la fuga de registrar sucursales durante el trial)** y el desarrollo queda sin límite. La cuota es **independiente del pack BI** (existe Core multi-sucursal). Una sucursal inactiva no debe ser operable vía `X-Branch-ID` (403 `BRANCH_INACTIVE` — fix de hueco latente incluido). El snapshot `/system/license` expone `branch_limit` + `active_branches` (contrato aditivo). | Obligatorio | Implementado (2026-10-30) | `TestServiceBranchLimit` + `TestBranchService_BranchQuota` + `TestBILicensing_BranchQuotaLifecycle` (E2E trial 403 → rescate → 201) + `TestIssueBranchQuota` + `TestDeviceBranchMiddleware_BranchInactive`; plan `conductor/PLAN_BRANCH_QUOTA_LICENCIAS_2026-10-30.md` |
+| RF-BIPACK-037 | **(v2.9)** El sistema debe soportar un modo de licenciamiento online opt-in contra customer-hub, activado solo por `CUSTOMER_HUB_BASE_URL` (con `CUSTOMER_HUB_API_KEY` obligatoria), manteniendo el archivo firmado Ed25519 como modo default. En modo hub consulta `GET /v1/license/verify` con `X-API-Key`/`X-License-Key`, mapea plan/features/límites (edición, módulos, `branch_limit`, vencimiento, cliente), reverifica cada 6 h (`LICENSE_HUB_REFRESH`), tolera errores transitorios con la última verificación válida cacheada hasta 14 días (`LICENSE_HUB_GRACE_DAYS`) y aplica `valid:false` de inmediato (`expired` → Core con cuota; `revoked`/`not_found`/`not_yet_valid`/`plan_inactive` → bloqueo); un 401/403 no usa caché. El rescate web acepta la clave opaca y la valida contra el hub antes de persistirla (`0600`). No hay conversión automática entre formatos. | Obligatorio | Implementado (2026-12-16) | `internal/licensing/hub_test.go` (hub simulado: válida, mapeo, vencida/revocada/no vigente/plan inactivo, gracia 500/429/red, 401 sin caché, rescate web, hot reload, fallback y write error) + `go test ./internal/licensing`; guía `business_management/docs/guides/licensing-hub.md` |
+| RF-BIPACK-038 | **(v2.9)** El instalador `install.sh` debe ser hub-aware: con `--customer-hub-url`/`CUSTOMER_HUB_BASE_URL` (y `--customer-hub-api-key`/`CUSTOMER_HUB_API_KEY` obligatoria como preflight), aceptar `--license` como archivo de clave opaca (validación de forma, sin exigir `--license-public-key`), escribir/actualizar `CUSTOMER_HUB_*` y opcionales en `.env.docker` (nuevo o conservado), heredar la configuración en updates y rechazar mezclas de formato (JSON firmado en modo hub o clave opaca en legacy). Al pasar una instalación legacy a hub con clave nueva, respalda el `license/license.json` firmado antes de reemplazarlo; sin clave nueva y con JSON firmado en destino, corta sin tocar nada. | Obligatorio | Implementado (2026-12-16) | Dry-runs E2E de `install.sh` con shims: 13/13 casos (preflight API key, rechazo de formatos cruzados, instalación fresh hub/legacy, update legacy→hub con backup, cutover sin clave rechazado, update hub heredando config, update legacy transparente, API key con espacios); script y docs actualizados |
 
 ## 7. Requerimientos no funcionales
 
@@ -213,7 +234,7 @@ Complementos del modelo de estados:
 | RNF-BIPACK-005 | El contrato con el frontend debe ser aditivo: un backend sin el módulo de licencias debe seguir funcionando con frontends nuevos y viceversa. | Obligatorio | Implementado | Campo `entitlements` omitible; FE fail-open sin dato |
 | RNF-BIPACK-006 | La verificación de licencia no debe agregar costo perceptible a las consultas (verificación de metadatos del archivo, no re-verificación criptográfica por consulta). | Obligatorio | Implementado | Re-chequeo por mtime; benchmark en plan |
 | RNF-BIPACK-007 | La operación del proveedor (emisión, renovación, revocación, alta de instalaciones existentes) debe estar documentada paso a paso en un runbook. | Obligatorio | Implementado | `docs/guides/RUNBOOK_LICENCIAS.md` |
-| RNF-BIPACK-008 | El módulo no debe depender de conectividad a internet ni realizar reportes externos (licenciamiento local, sin telemetría). | Obligatorio | Implementado | Revisión de código: sin llamadas de red en licensing |
+| RNF-BIPACK-008 | El modo de licenciamiento por defecto (firmado Ed25519) no debe depender de conectividad a internet ni realizar reportes externos (licenciamiento local, sin telemetría). El modo online customer-hub (v2.9) es opt-in y requiere conectividad al hub, con gracia ante caídas. | Obligatorio | Implementado (enmendado v2.9) | Revisión de código: sin llamadas de red en el camino legacy; en modo hub solo `GET /v1/license/verify` con timeout 5 s y caché de gracia |
 
 ## 8. Reglas de negocio
 
@@ -233,6 +254,7 @@ Complementos del modelo de estados:
 | RN-BIPACK-12 | **Cuota de sucursales por licencia (v2.5, propuesta):** ambas ediciones incluyen **1 sucursal activa** (MAIN la consume); cada sucursal adicional se paga y se habilita re-emitiendo la licencia con cuota mayor (rescate web, en caliente). La cuota cuenta sucursales ACTIVAS (desactivar libera), aplica también en modo Core degradado, es ortogonal al pack BI (Core multi-sucursal vendible) y durante la evaluación la cuota es 1 (enmienda 2026-10-30). Licencias emitidas sin el campo quedan ilimitadas para siempre (RN-07). Si la instalación excede la cuota (p. ej. sucursales creadas durante la evaluación), la card de Licencia lo señala — seguimiento comercial, nunca bloqueo de datos operativos. | Decisión del dueño (2026-10-30): el precio escala por sucursal en ambas ediciones; el control ya probado del límite de terminales (RN-10) se replica sobre la creación de sucursales. | Vigente |
 | RN-BIPACK-13 | **Auditoría en Core (v2.6):** el módulo de Auditoría (endpoints `/api/v1/audit/*`, pantallas `/auditoria*`) deja de exigir el entitlement `bi`; su único gate es RBAC `audit:read`. Sin cambios de contrato ni de permiso (id 139 ya sembrado). | Saber quién hizo qué es operación diaria y cumplimiento, no analítica premium — mismo criterio que RN-BIPACK-02 para SIFEN. En el sidebar pasa a grupo top-level Core (patrón ADR-3). | Vigente |
 | RN-BIPACK-14 | **Centro de notificaciones en el pack (v2.7):** la campana del header (endpoints `/api/v1/notifications*`) exige el entitlement `bi` (`RequireModule` puro, ADR-7: sin pack → 403 `MODULE_NOT_LICENSED`). SIN gate por rol: dentro de una instalación licenciada cualquier rol autenticado la lee (decisión del dueño: para un cajero "no importa si ve o no"). La fuente CxC vencidas ya deep-linkaba a `/receivables/overdue` (BI); las demás rutas destino son Core. | Es supervisión gerencial sobre los mismos indicadores que vende el pack (stock, cobranzas, presupuestos, caja, tipos de cambio): agregarlo a BI refuerza el valor del pack sin tocar datos operativos (criterio inverso al de RN-13). Sin pack, la campana ni se renderiza ni polla (FE `biEnabled`). | Vigente |
+| RN-BIPACK-15 | **Modo online customer-hub opt-in (v2.9):** el default sigue siendo el archivo firmado Ed25519 local, sin internet; el modo hub se activa solo definiendo `CUSTOMER_HUB_BASE_URL` y exige `CUSTOMER_HUB_API_KEY` (preflight obligatorio en el instalador). **No hay conversión automática** entre formatos: actualizar el binario es transparente para clientes existentes; migrar es por cliente (espejar edición/módulos/cuota en el hub, respaldar la licencia firmada, corte coordinado env/clave/reinicio o rescate web) y el rollback restaura el archivo firmado y quita la URL. `valid:false` es autoritativo (revocación/expiración remota en la próxima verificación); errores transitorios usan la última verificación válida cacheada en memoria hasta 14 días; un reinicio pierde esa caché y un 401/403 no la usa. La clave nunca se loguea. | El hub centraliza licencias y permite revocación/renovación remota sin visitas; hacerlo opt-in evita romper clientes on-premise existentes y permite migrar gradualmente con rollback. | Vigente |
 
 ## 9. Preguntas frecuentes
 
@@ -259,8 +281,24 @@ No. La licencia se verifica contra una firma que solo el proveedor puede generar
 (incluido el administrador) tiene bypass.
 
 **¿El cliente necesita internet para que se valide la licencia?**
-No. Todo es local: el archivo en el servidor y la clave pública embebida. No hay llamadas
-externas ni telemetría.
+En el modo por defecto (archivo firmado Ed25519) no: todo es local, con la clave pública
+embebida, sin llamadas externas ni telemetría. En el modo online opt-in contra customer-hub
+(v2.9) sí: consulta al hub al arrancar y cada 6 h, con una ventana de gracia de 14 días ante
+caídas (la caché vive en memoria del proceso; un reinicio durante la caída la pierde).
+
+**¿Actualizar el binario cambia la licencia de un cliente existente? (v2.9)**
+No. El modo firmado sigue siendo el default y el instalador conserva `.env.docker` y
+`license/license.json` en una actualización normal. Pasar un cliente al modo customer-hub es una
+decisión coordinada aparte: no existe conversión automática entre el JSON firmado y la clave
+opaca del hub.
+
+**¿Cómo se migra un cliente existente al modo online? (v2.9)**
+Espejar la licencia en customer-hub (misma edición, módulos y cuota; las pre-v2.5 sin
+`branch_limit` se replican sin límite y las perpetuas con `valid_until: null`), respaldar el
+`license.json` firmado y hacer el corte coordinado con el instalador hub-aware (escribe
+`CUSTOMER_HUB_*` y la clave en la misma corrida, dejando backup automático del JSON previo) o
+con el rescate web. El rollback restaura el archivo firmado, quita `CUSTOMER_HUB_BASE_URL` y
+recrea el backend. Detalle operativo: `RUNBOOK_LICENCIAS.md` §4d.
 
 **¿Se puede agregar el BI a una instalación Core ya instalada?**
 Sí, sin reinstalar: se instala la licencia y el módulo aparece en caliente, al segundo.
@@ -289,7 +327,9 @@ hubiera, es política comercial (RN-05), no del sistema.
 |:--------|:------------|
 | Core | La edición base del ERP: todo el sistema de gestión sin el módulo BI. |
 | Pack BI / add-on | El conjunto de funciones analíticas que se vende como extra. |
-| Licencia | Archivo firmado que declara qué compró el cliente y hasta cuándo vale. |
+| Licencia | Archivo firmado que declara qué compró el cliente y hasta cuándo vale (modo default) o clave opaca verificada online en customer-hub (modo opt-in v2.9). |
+| Clave opaca | Clave `K7M2P-...` emitida por customer-hub que el ERP envía en `X-License-Key`; el hub guarda solo su hash y la valida online. |
+| customer-hub | Hub central de licencias (verificación online, revocación remota, planes/límites). |
 | Firma digital (ed25519) | Mecanismo que hace que solo el poseedor de la clave privada pueda generar licencias válidas; editar una licencia firmada la invalida. |
 | Clave privada / pública | La privada (nunca sale del proveedor) firma; la pública (viaja en el sistema) verifica. Como la llave y el candado: se reparten candados, nunca la llave. |
 | Vencimiento | Fecha hasta la cual la licencia es válida; al día siguiente el pack se desactiva. |
@@ -303,7 +343,7 @@ hubiera, es política comercial (RN-05), no del sistema.
 | ADR | *Architecture Decision Record*: decisión de diseño registrada y numerada en el plan, con su justificación. |
 | Evaluación (trial) | Período de 30 días desde el primer arranque en que una instalación sin licencia opera full (Core+BI). Contado por `system_installation.first_boot_at`. |
 | Bloqueo total | Estado post-evaluación sin licencia: solo login/logout/refresh y `/system/license` responden; el resto devuelve 403 `LICENSE_EXPIRED`. |
-| Rescate web | Carga del archivo de licencia desde el navegador (pantalla de bloqueo o PUT `/system/license`), con verificación previa de firma. |
+| Rescate web | Carga del archivo de licencia desde el navegador (pantalla de bloqueo o PUT `/system/license`), con verificación previa de firma (modo firmado) o contra el hub (clave opaca en modo online). |
 | `system_installation` | Tabla de fila única con `first_boot_at`: el ancla del trial, sembrada por migración y baseline. |
 | `branch_limit` | Campo del payload firmado que declara cuántas sucursales ACTIVAS incluye la licencia (v2.5); ausente = ilimitado. Se habilita una más re-emitiendo la licencia (rescate web). |
 
@@ -313,10 +353,11 @@ hubiera, es política comercial (RN-05), no del sistema.
 |:----------|:----------|
 | Plan con decisiones (ADR-1..7) | [conductor/PLAN_BI_PACK_PREMIUM.md](../conductor/PLAN_BI_PACK_PREMIUM.md) · v2.6: `business_management/conductor/PLAN_AUDITORIA_CORE_2026-11-09.md` |
 | Runbook de operación | [guides/RUNBOOK_LICENCIAS.md](../guides/RUNBOOK_LICENCIAS.md) |
-| Implementación backend | `business_management` · `9dd9942` (F1-F2) · `146172c` (F5-F6 docs) |
+| Guía modo online | [business_management/docs/guides/licensing-hub.md](../../business_management/docs/guides/licensing-hub.md) |
+| Implementación backend | `business_management` · `9dd9942` (F1-F2) · `146172c` (F5-F6 docs) · v2.9 `dd87267` (verificación online customer-hub) |
 | Implementación frontend | `erp-webapp` · `b3ab4eb` (F3-F4) · `26178ff` (docs) |
 | Registro de cierre | wrapper `809b549` |
-| Tests backend | `business_management/tests/integration/bi_licensing_test.go` · `internal/licensing/service_test.go` · `cmd/licensegen/main_test.go` |
+| Tests backend | `business_management/tests/integration/bi_licensing_test.go` · `internal/licensing/service_test.go` · `internal/licensing/hub_test.go` · `cmd/licensegen/main_test.go` |
 | Tests frontend | `src/components/auth/__tests__/bi-pack-routes.test.tsx` · `src/contexts/__tests__/AuthContext.entitlements.test.tsx` · `src/layouts/main/__tests__/navigation.bi-pack.test.ts` · `src/components/license/__tests__/LicenseBanner.test.tsx` · `src/utils/entitlements.test.ts` · `src/services/__tests__/BusinessManagementAPI.license.test.ts` |
 | Auditoría de implementación | Sesión 2026-09-21: gates re-ejecutados (BE build/tests/lint; FE 1079/1079, tsc 0, build, lint:design), sin claves privadas en repos |
 
@@ -324,6 +365,7 @@ hubiera, es política comercial (RN-05), no del sistema.
 
 | Versión | Fecha | Cambio | Autor |
 |:--------|:------|:-------|:------|
+| v2.9 | 2026-12-16 | **Licenciamiento online opt-in contra customer-hub + instalador hub-aware (RF-BIPACK-037/038, RN-BIPACK-15):** el modo firmado Ed25519 sigue siendo default; con `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY` se activa la verificación online de claves opacas (`GET /v1/license/verify`, refresh 6 h, gracia 14 días en caché de memoria, `valid:false` autoritativo, rescate web contra el hub). Sin conversión automática entre formatos: `install.sh` acepta `--customer-hub-url/--customer-hub-api-key/--license` (clave opaca), escribe `CUSTOMER_HUB_*` en `.env.docker`, exige API key como preflight, hereda la config en updates, respalda la licencia firmada previa al hacer el corte y corta si se activa hub con JSON firmado sin clave nueva. Implementado: BE dd87267 + instalador hub-aware; docs alineados: RUNBOOK §4d, MOD-23, GUIDE_INSTALACION, guía `business_management/docs/guides/licensing-hub.md`. | renpereiradx + agente |
 | v2.7 | 2026-11-10 | **Centro de notificaciones entra al pack (RN-BIPACK-14):** decisión del dueño — la campana (stock agotado/bajo, cobros vencidos, presupuestos por vencer, cajas abiertas de días previos, tipos de cambio del día sin registrar) es supervisión gerencial del BI. BE: las 3 rutas de `/api/v1/notifications` cambian `RequirePermissionHandler('settings:write')` (gate provisorio de la v1) por `RequireModule(lic, 'bi')` con `LicenseSvc` en `RouteDeps`; lock test — `/api/v1/notifications` entra a `biLicensedGroups` en `TestBILicensing_Lifecycle` (trial/licensed 200; sin pack/vencida 403 `MODULE_NOT_LICENSED`, clúster efímero). FE: prop único `biEnabled` = gate de render y de polling (`enabled: biEnabled` en la query, sin pack no polla); rama y test "CxC sin BI no navega" eliminados como inalcanzables (regla 6 de tests). Dentro de una instalación BI todos los roles la ven (sin RBAC). Docs alineados: GUIDE_PAQUETES v1.3. Implementado: BE d215e89, FE e27507e2. | renpereiradx + agente |
 | v2.6 | 2026-11-09 | **Auditoría pasa a Core (RN-BIPACK-13):** decisión del dueño — la auditoría es trazabilidad de operación, no analítica premium. BE: la cadena de `/api/v1/audit/*` pierde `RequireModule('bi')` (queda `withQueryDeadline` + `RequireModulePermission('audit:read')` + rate limit + ETag + métricas; llamadas `Use` de una línea para el drift test RBAC); test de lock en `TestBILicensing_Lifecycle` (licencia Core-only/vencida → `/api/v1/audit/dashboard` 200) y `audit` fuera de `biLicensedGroups`. FE: `AuditRoute` usa `PermissionGuard` plano, grupo **Auditoría** top-level en el sidebar junto a Fiscal (SIFEN), fuera del spread `biEnabled`; tests de nav actualizados (Auditoría visible sin pack). Sin cambios de contrato ni de permiso (`audit:read` id 139). Implementado: BE 725e3e1, FE c303eae1. Planes: `business_management/conductor/PLAN_AUDITORIA_CORE_2026-11-09.md`, `erp-webapp/conductor/PLAN_AUDITORIA_CORE_FRONTEND_2026-11-09.md`. Docs alineados: GUIDE_PAQUETES v1.2 | renpereiradx + agente |
 | v2.5 | 2026-10-30 | **Cuota de sucursales por licencia (RF-036, RN-12):** `branch_limit` en el payload firmado (ausente = ilimitado, omitempty preserva la verificación de licencias pre-v2.5), `Service.BranchLimit()` con evaluación = 1 sucursal (enmienda del owner al dar el go) y cuota que sobrevive la degradación a Core (`licExpired`), gate 403 `LICENSE_BRANCH_LIMIT` en crear/reactivar sucursal (cuenta activas; desactivar libera; ortogonal al pack BI — Core multi-sucursal), `DeviceBranchMiddleware` rechaza terminal de sucursal desactivada (403 `BRANCH_INACTIVE`), `licensegen -branches N` default 1, snapshot `/system/license` con `branch_limit`, FE card "Sucursales activas: N de M" + aviso comercial en Gestión de Sucursales. Implementado: BE 9d23dec, FE 71c1507. Plan: `business_management/conductor/PLAN_BRANCH_QUOTA_LICENCIAS_2026-10-30.md` | renpereiradx + agente | `branch_limit` en el payload firmado (ausente = ilimitado), gate 403 `LICENSE_BRANCH_LIMIT` en crear/reactivar sucursal (cuenta activas; desactivar libera), ortogonal al pack BI (Core multi-sucursal), evaluación sin límite; fix incluido: sucursal inactiva operable vía `X-Branch-ID` → 403 `BRANCH_INACTIVE`; snapshot `/system/license` expone cuota. Plan: `business_management/conductor/PLAN_BRANCH_QUOTA_LICENCIAS_2026-10-30.md` | renpereiradx + agente |

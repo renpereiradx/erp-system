@@ -6,11 +6,11 @@
 |:--|:--|
 | Módulo | Instalación on-premise de clientes |
 | Código | GUIDE-INST-CLIENTE |
-| Versión | v2.1 |
+| Versión | v2.2 |
 | Estado | Vigente (probada contra el ensayo E2E del plan PLAN_DEPLOY_ESCALADO_ONPREMISE) |
-| Fecha | 2026-10-29 |
+| Fecha | 2026-12-16 |
 | Audiencia | Implementación / soporte |
-| Requerimiento | [`REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md`](../requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md) (RF-DEPLOY-001..003, 011..024) · [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (RN-08/09) |
+| Requerimiento | [`REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md`](../requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md) (RF-DEPLOY-001..003, 011..028) · [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (RN-08/09/15) |
 
 ---
 
@@ -136,9 +136,27 @@ sudo ./business_management/deploy/scripts/install.sh \
     --yes
 ```
 
-> `--license` y `--license-public-key` van SIEMPRE juntos (el instalador lo
-> exige en todos los modos): sin la clave pública el backend no puede verificar
-> la licencia y la instalación correría en evaluación sin avisar.
+> `--license` y `--license-public-key` van SIEMPRE juntos en el modo firmado
+> default (el instalador lo exige en todos los modos): sin la clave pública el
+> backend no puede verificar la licencia y la instalación correría en evaluación
+> sin avisar.
+>
+> **Modo online customer-hub (opt-in, v2.9):** para un cliente con licencia del
+> hub, reemplazar la pareja por:
+>
+> ```bash
+> sudo ./business_management/deploy/scripts/install.sh \
+>     --profile server --hostname erp.miempresa.local --yes \
+>     --customer-hub-url https://hub.ejemplo.com \
+>     --customer-hub-api-key ch_... \
+>     --license ~/ruta/clave-hub.txt   # texto con la clave opaca K7M2P-...
+> ```
+>
+> La API key es obligatoria (preflight: el instalador corta si falta); no se
+> exige `--license-public-key`, el `.env.docker` escribe `CUSTOMER_HUB_*` y la
+> clave opaca reemplaza al JSON firmado. Actualizar un cliente existente no
+> cambia su modo; migrarlo es un corte coordinado con rollback
+> ([`RUNBOOK_LICENCIAS.md`](RUNBOOK_LICENCIAS.md) §4d).
 
 ### Asistente gráfico (opcional)
 
@@ -458,6 +476,7 @@ no trae licencia. Dos consecuencias a tener en cuenta:
 
 | Versión | Fecha | Cambio | Autor |
 |:--|:--|:--|:--|
+| v2.2 | 2026-12-16 | §5 nota de modo online opt-in customer-hub (REQ_BIPACK v2.9 / REQ_DEPLOY v0.20 RF-DEPLOY-028): flags `--customer-hub-url`/`--customer-hub-api-key` + `--license` con clave opaca, API key preflight obligatorio, sin `--license-public-key`; el modo firmado sigue default y la migración es coordinada (RUNBOOK §4d) | renpereiradx + agente |
 | v2.1 | 2026-10-29 | §6.4 reescrito: la copia externa del backup ya es AUTOMÁTICA y opcional (REQ_DEPLOY v0.18/v0.19, RF-DEPLOY-027) — pregunta del wizard con tres destinos (pendrive/disco montado, otra máquina por Tailscale, nube S3 con rclone del bundle), siempre CIFRADA (openssl aes-256-cbc, clave por instalación), configurable post-install con `/opt/erp/backup-config.sh` (test/status/key) y heredada en updates; fallar la subida jamás rompe el backup local (histórico en `backups/offsite.log`). Receta de descifre para restaurar desde una copia externa + custodia de la clave junto a las licencias (RUNBOOK §2a-bis) | renpereiradx + agente |
 | v2.0 | 2026-10-19 | §2.1 contra REQ_DEPLOY v0.14 (RF-DEPLOY-024): la autodetección del instalador ahora funciona en TODOS los modos sin flags (antes `--yes`/sin TTY ignoraba la pareja embebida y la instalación quedaba ERP Core para siempre) e igual en Linux que Windows/WSL2; validación temprana de la forma (privada por error, JSON sin payload/signature, base64≠32B) y aviso del wizard si la clave llegó con otro nombre (`public.key`). Flags opcionales de emisión `--license/--license-public-key` en `make-release-bundle.sh` (cubren `SHA256SUMS`, evitan el re-tar) — el copiado manual sigue siendo el flujo normal | renpereiradx + agente |
 | v1.9 | 2026-10-13 | §7.1 nuevo: máquina con un sistema ERP previo — paso 1b del instalador (detección de stacks ajenos, reemplazo con resguardo pre-reemplazo, instalación en paralelo con proyecto/raíz/puertos/timer propios, `--replace-stack`). §5: overrides de reemplazo/paralelo; pasos del instalador actualizados (1b). §8: filas de 1b y restos de stacks. §9.1: proyecto parametrizado `name: ${COMPOSE_PROJECT_NAME:-erp}` y timer por instalación. Contra REQ_DEPLOY v0.13 (RF-DEPLOY-021/022) + hallazgo laptop del negocio. **Ampliado 2026-10-16:** el wizard pregunta actualizar-vs-paralelo también cuando la instalación previa es propia en la raíz default (`/opt/erp`) — antes el paralelo solo se ofrecía ante stacks ajenos | renpereiradx + agente |
