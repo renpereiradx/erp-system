@@ -137,8 +137,9 @@ sudo ./business_management/deploy/scripts/install-gui.sh
 # imprime y abre: http://127.0.0.1:18099/?t=<token>
 ```
 
-Usa el mismo `install.sh` (instalación y actualización), muestra el log en vivo
-y al final los puertos y la versión desplegada.
+Usa el mismo `install.sh` (instalación y actualización) mediante un asistente
+por pasos con revisión previa, progreso por fases, log en vivo y al final los
+puertos, la URL, la versión desplegada y las rutas de credenciales/CA.
 
 - **El backup diario se agenda solo**: al detectar WSL, el instalador crea la
   tarea "ERP backup diario" en el Programador de tareas de Windows (§7) — un

@@ -160,10 +160,13 @@ sudo ./business_management/deploy/scripts/install.sh \
 
 ### Asistente gráfico (opcional)
 
-El bundle trae un wizard web local que recoge las mismas decisiones y muestra
-la salida de `install.sh` en vivo; sirve para instalación y actualización.
-Permite **subir** licencia, clave pública y backup con el selector de archivos
-(no hay que tipear rutas) y escucha **solo en `127.0.0.1`** con un token
+El bundle trae un wizard web local en **cuatro pasos guiados** (Cliente y
+perfil → Licencia y backup → Opciones avanzadas → Revisión) seguido de la
+instalación en vivo con progreso por fases, consola y resultado final. Recoge
+las mismas decisiones que el wizard de terminal —incluido el modo online
+customer-hub— y sirve para instalación y actualización. Permite **subir**
+licencia, clave pública, clave opaca del hub y backup con el selector de
+archivos (no hay que tipear rutas); escucha **solo en `127.0.0.1`** con un token
 efímero:
 
 ```bash
@@ -176,6 +179,13 @@ El binario (`bin/install-gui`) lo compila `make-release-bundle.sh`; desde un
 checkout: `go build -o bin/install-gui ./cmd/install-gui` desde
 `business_management/`. Si el bundle no lo trae, el wizard de terminal sigue
 funcionando igual.
+
+Tanto el wizard de terminal como el web permiten elegir **licenciamiento local
+firmado** (license.json + clave pública) u **online customer-hub** (URL + API
+key + clave opaca K7M2P-...). La API key se pide sin eco en terminal y nunca se
+muestra en la revisión, el estado ni los logs del wizard web; en una
+actualización la configuración hub existente se hereda (para volver al modo
+local ver [`RUNBOOK_LICENCIAS.md`](RUNBOOK_LICENCIAS.md) §4d).
 
 El instalador es **idempotente**: se puede re-ejecutar sin romper nada (útil si
 algo falla a mitad de camino, y para **actualizar** una instalación: bundle nuevo
