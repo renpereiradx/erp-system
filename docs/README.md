@@ -238,6 +238,7 @@ Reglas:
 | [REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md](requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md) | DEPLOY | Distribución y despliegue on-premise (perfiles, terminales, sucursales) | Implementado · v0.19: copia externa cifrada 3-2-1 | v0.19 |
 | [REQ_VENTAS.md](requirements/REQ_VENTAS.md) | VENTAS | Ventas — POS, pedidos de mostrador, cuenta corriente, cuotas, anulaciones | Borrador (backfill módulo existente) · v0.2: crédito en cuotas | v0.2 |
 | [REQ_PRODUCTOS.md](requirements/REQ_PRODUCTOS.md) | PRODUCTOS | Imágenes de producto y código QR imprimible | Implementado · v1.0 | v1.0 |
+| [REQ_INVENTARIO.md](requirements/REQ_INVENTARIO.md) | INV | Toma de inventario física: conteos por estante, stock aplicado al cierre, decisión sobre no contados | Implementado · v1.1: cierre tolerante con marca de cero contada después | v1.1 |
 
 Índice de guías operativas: [`guides/README.md`](guides/README.md).
 

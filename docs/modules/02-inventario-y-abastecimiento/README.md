@@ -72,11 +72,11 @@ Ver también: [`../../marketing/05-checklist-veracidad.md`](../../marketing/05-c
 - **"La compra actualiza el stock y el costo."**
 - **"Sabés a quién le debés y cuánto podés pagar."**
 - **"Registrás la producción y el producto terminado entra al stock."**
+- **"Contás el inventario por estante, entre varios, y el stock se corrige de una sola vez al cerrar."**
 
 ## Qué NO se puede prometer en conjunto
 
 - **"Inventario automático por góndola."** No hay ubicaciones físicas ni lectura automática.
-- **"Toma física desde la app."** El backend lo soporta; la pantalla está pendiente.
 - **"Órdenes pendientes de recepción."** La UI registra la compra completada.
 - **"La requisición genera la orden de compra."** No la genera.
 - **"Plazos de pago por proveedor."** Es 30 días fijo.
@@ -106,7 +106,7 @@ una demo específica de agenda.
 | "Producción descuenta ingredientes" | Solo suma el terminado. |
 | "Reservas reservan stock" | Reservan tiempo/agenda. |
 | "Balanzas conectadas" | No hay driver; carga manual. |
-| "Conteo cíclico en la app" | API sin pantalla. |
+| "Conteo cíclico en la app" | La toma de inventario se abre a mano; no hay conteo programado. |
 | "La requisición genera OC" | No la genera. |
 | "Recepción parcial" | No verificada; flujo completo. |
 | "Plazos por proveedor" | 30 días fijo. |

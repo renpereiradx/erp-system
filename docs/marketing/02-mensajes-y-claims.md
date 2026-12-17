@@ -112,10 +112,11 @@ vence solo", "envío por WhatsApp".
 | "No se permite stock negativo." | migración `20260402170000` | Salvo excepción configurada. | A |
 | "Transferís mercadería entre locales con estados y permisos." | `branch-transfers` | No hay tracking de transporte. | A |
 | "El stock sale al enviar y entra al recibir." | migración `20260402212000` | — | A |
-| "Ajustás con motivo, no borrás." | ajuste manual | Conteo sin pantalla dedicada. | A/C |
+| "Ajustás con motivo, no borrás." | ajuste manual | Ajuste manual solo por API. | A/C |
+| "Contás el inventario por estante y el sistema te dice qué faltó." | `/inventory-takes`, `/inventario-fisico` | El stock se aplica al cerrar la toma, no al guardar cada conteo. | A |
 | "La compra actualiza stock y costo." | migración `20260813172325` | Recepción en el mismo flujo. | A |
 
-**Prohibido:** "inventario automático por góndola", "toma física desde la app", "lotes y
+**Prohibido:** "inventario automático por góndola", "conteo cíclico programado", "lotes y
 vencimientos", "precios por sucursal", "reposición automática", "stock reservado por
 pedidos".
 

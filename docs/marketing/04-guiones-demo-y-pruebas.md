@@ -186,7 +186,6 @@ números inflados, testimonios inventados.
 | Producción que descuenta insumos | No existe | "La producción suma el terminado; el insumo se registra aparte." |
 | Reservas que apartan stock | No existe | "La reserva es de agenda; el stock se descuenta al vender." |
 | Balanzas conectadas | No existe | "La balanza se configura; el peso se ingresa." |
-| Conteo físico en pantalla | Parcial | "El backend lo soporta; la pantalla está pendiente." |
 | OC pendiente → recepción | Parcial | "La compra se registra y el stock sube en el mismo flujo." |
 | Requisición que genera OC | No existe | "La requisición se aprueba; la compra se carga aparte." |
 | Recordatorios automáticos | No existe | "El sistema prioriza; el contacto lo hacés vos." |

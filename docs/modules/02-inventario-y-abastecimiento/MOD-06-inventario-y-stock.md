@@ -3,10 +3,12 @@
 > **En una frase:** el sistema sabe cuánto hay de cada producto en cada sucursal, por qué
 > cambió y cuándo el número no coincide con el depósito.
 >
-> **Edición:** Core · **Madurez:** Operativo (conteos y ajustes manuales: Parcial)
-> **Rutas:** `/movimientos-stock` · **Permisos:** `inventory:read`, `inventory:write`
+> **Edición:** Core · **Madurez:** Operativo (toma de inventario física: Completa · ajuste
+> manual: solo API)
+> **Rutas:** `/movimientos-stock`, `/inventario-fisico` · **Permisos:** `inventory:read`,
+> `inventory:write`
 > **Evidencia principal:** `business_management/internal/inventory/`,
-> `erp-webapp/src/features/stock-movements/`
+> `erp-webapp/src/features/stock-movements/`, `erp-webapp/src/features/inventory-takes/`
 
 ---
 
@@ -48,12 +50,12 @@ ajuste por diferencia).
 | Bloqueo de stock negativo | El sistema no deja vender/mover más de lo que hay, salvo la excepción definida. | Migración `20260402170000:146-149` |
 | Tipos de movimiento | Venta, compra, ajuste, transferencia, producción y otros, cada uno con su efecto. | `domain.go:239-250`; migración `20260402212000` |
 | Historial antes/después | Cada movimiento guarda la cantidad anterior, la nueva, el usuario y la referencia. | `domain.go:120-137` |
-| Historial por producto y por rango | Se puede reconstruir la vida de un producto o revisar un período. | `internal/inventory/http/routes.go:87-92` |
-| Resumen de movimientos | Totales de entradas/salidas por período. | `routes.go:90` |
-| Validación de consistencia | Detecta diferencias entre stock y movimientos. | `routes.go:88` |
-| Reporte de discrepancias | Lista los productos donde el número no cierra. | `routes.go:89` |
-| Conteo físico (API) | Permite registrar una toma física y comparar contra el sistema. | `routes.go:39-42` |
-| Ajuste manual (API) | Permite corregir una cantidad con motivo e historial. | `routes.go:46-51` |
+| Historial por producto y por rango | Se puede reconstruir la vida de un producto o revisar un período. | `internal/inventory/http/routes.go:104` |
+| Resumen de movimientos | Totales de entradas/salidas por período. | `routes.go:110` |
+| Validación de consistencia | Detecta diferencias entre stock y movimientos. | `routes.go:108` |
+| Reporte de discrepancias | Lista los productos donde el número no cierra. | `routes.go:109` |
+| Toma de inventario física | Una toma por sucursal; varios conteos guardados por distintas personas; el stock se aplica recién al cerrar y cada producto no contado se decide (contarlo, llevarlo a cero o dejarlo). | `routes.go:41-55`, `internal/inventory/take_service.go`, [REQ_INVENTARIO](../../requirements/REQ_INVENTARIO.md) |
+| Ajuste manual (API) | Permite corregir una cantidad con motivo e historial. | `routes.go:66-71` |
 
 ---
 
@@ -77,11 +79,17 @@ ajuste por diferencia).
 2. Se registra un ajuste manual con motivo y usuario.
 3. El stock queda en 8 y el historial muestra el cambio.
 
-### Conteo físico
+### Toma de inventario físico
 
-1. Se crea una toma física (por API; **no hay pantalla dedicada hoy**).
-2. Se cargan las cantidades contadas.
-3. El sistema compara contra el stock del sistema y deja la diferencia para revisión.
+1. El encargado abre la toma de la sucursal en **Toma de inventario** (una sola abierta por sucursal).
+2. Cada persona guarda sus conteos («Estante A», «Depósito») con nombre libre. El stock no
+   cambia: la caja sigue vendiendo.
+3. La toma muestra el avance (*85 de 100*) y la lista **Sin contar**, con búsqueda y filtro
+   por categoría. Antes de cerrar se revisa **Diferencias**.
+4. Al cerrar, cada producto sin contar se cuenta ahí mismo, se marca para llevarlo a cero o se
+   deja como está. La confirmación dice cuántos conservan el stock del sistema.
+5. Al confirmar, el sistema aplica todos los cambios de una sola vez. La toma cerrada queda en
+   el historial como acta de lo aplicado.
 
 ---
 
@@ -95,8 +103,12 @@ ajuste por diferencia).
 - **El precio no es por sucursal.** El precio vive en el producto/unidad; la sucursal solo
   contextualiza la operación (no hay listas de precios por local).
 - **Todo movimiento deja rastro.** No se "borra" stock; se ajusta con un movimiento.
-- **La toma física no es en tiempo real.** Es un conteo que se carga y se compara; no hay
-  lectura automática de góndola.
+- **El stock se aplica al cerrar la toma.** Guardar un conteo no cambia el stock; el cambio
+  llega de una sola vez con el cierre, cuando ya se revisó.
+- **Los productos no contados no se tocan solos.** El sistema los lista y la persona decide por
+  cada uno; nadie queda en cero sin querer.
+- **Una toma abierta por sucursal.** Para empezar otra hay que cerrar o anular la anterior.
+- **La toma física se carga a mano.** No hay lectura automática de góndola ni conteo programado.
 
 ---
 
@@ -104,7 +116,9 @@ ajuste por diferencia).
 
 | Límite | Detalle |
 |:--|:--|
-| **Conteos y ajustes sin pantalla** | El backend los soporta, pero `/movimientos-stock` solo usa `/stock-transactions`; no hay UI dedicada de toma física ni de ajuste manual (pendiente). |
+| **Ajuste manual sin pantalla** | El backend lo soporta (`/manual_adjustment`), pero no hay UI dedicada; `/movimientos-stock` solo consulta `/stock-transactions`. |
+| **Conteo en unidad base** | Las cantidades de la toma se cargan en la unidad base del producto; no hay conteo por cajas o paquetes. |
+| **Sin hoja de conteo ni conteo cíclico** | No se imprime una hoja para contar en papel ni se programa un conteo periódico. |
 | **No hay stock reservado por pedidos** | Los pedidos de mostrador no apartan stock (ver [MOD-02](../01-operacion-comercial/MOD-02-pedidos-de-mostrador.md)). |
 | **No hay inventario por góndola/anaquel** | El stock es por producto/variante/sucursal, no por ubicación física. |
 | **No hay lotes ni vencimientos** | No se trackea lote, fecha de vencimiento ni FIFO de mercadería. |
@@ -124,6 +138,8 @@ ajuste por diferencia).
 - *"No sé por qué bajó el stock de este producto."* → historial de movimientos con
   referencia.
 - *"Vendí algo que no tenía y quedó en negativo."* → bloqueo de stock negativo.
+- *"Hice el inventario y lo que nadie contó quedó con el stock viejo, sin aviso."* → lista de
+  sin contar y decisión por producto al cerrar.
 
 ---
 
@@ -134,8 +150,8 @@ ajuste por diferencia).
 2. **"Cada movimiento tiene un porqué."** Ángulo de trazabilidad.
 3. **"El stock no se edita a mano: se ajusta con motivo."** Ángulo de control.
 4. **"La venta descuenta el stock del local correcto."** Ángulo de multi-sucursal.
-5. **"El conteo físico se compara contra el sistema."** Ángulo de precisión (sin prometer
-   pantalla de conteo).
+5. **"El inventario se cuenta por estante, entre varios, y el sistema te dice qué faltó; el
+   stock se corrige de una sola vez al cerrar."** Ángulo de control.
 
 ---
 
@@ -143,7 +159,8 @@ ajuste por diferencia).
 
 | Claim prohibido | Por qué es falso | Forma correcta |
 |:--|:--|:--|
-| "Toma física / conteo cíclico desde la app" | El backend lo soporta, pero no hay pantalla; no está completo. | "Registra movimientos y ajustes; el conteo físico está en la API, con pantalla pendiente." |
+| "Conteo cíclico programado" | No existe: la toma se abre a mano cuando el negocio la necesita. | "Toma de inventario por sucursal, contada por estante." |
+| "Conteo por ubicación o en cajas" | No hay ubicaciones ni conteo en otra unidad que la base. | "Cantidades en unidad base, por producto y variante." |
 | "El stock se reserva con los pedidos" | Los pedidos no apartan stock. | "El stock se valida al cobrar." |
 | "Inventario automático por góndola" | No hay ubicaciones físicas ni lectura automática. | "Stock por producto, variante y sucursal." |
 | "Control de vencimientos y lotes" | No existe. | "Movimientos por producto; sin trazabilidad de lote." |
@@ -160,9 +177,12 @@ ajuste por diferencia).
 4. Intentar vender más de lo que hay y mostrar el bloqueo.
 5. Registrar un ajuste con motivo (si la demo tiene el endpoint habilitado) y mostrar el
    antes/después.
+6. Abrir una toma de inventario, guardar un conteo de dos productos y mostrar el avance y la
+   lista **Sin contar**. Marcar uno para llevarlo a cero, cerrar y mostrar el stock corregido
+   en **Movimientos de Stock**.
 
-**Qué no intentar:** toma física desde la UI, lotes/vencimientos, stock reservado por
-pedidos.
+**Qué no intentar:** ajuste manual desde la UI, conteo en cajas, lotes/vencimientos, stock
+reservado por pedidos.
 
 ---
 
@@ -173,6 +193,7 @@ pedidos.
 | Dominio | `business_management/internal/inventory/domain.go` |
 | Servicio | `business_management/internal/inventory/service.go` |
 | Rutas | `business_management/internal/inventory/http/routes.go` |
-| Migraciones | `database/migrations/20260402170000_*`, `20260402212000_*` |
-| Pantalla | `erp-webapp/src/features/stock-movements/` |
-| Requerimiento | `docs/requirements/REQ_VENTAS.md` (scoping), `REQ_BIPACK` (analítica) |
+| Migraciones | `database/migrations/20260402170000_*`, `20260402212000_*`, `20261215174211_create_inventory_takes`, `20261217093234_*`, `20261217095643_*`, `20261217152749_*` |
+| Toma de inventario | `business_management/internal/inventory/take_service.go`, `internal/platform/postgres/take_repo.go`, `internal/inventory/http_take.go` |
+| Pantalla | `erp-webapp/src/features/stock-movements/`, `erp-webapp/src/features/inventory-takes/` (`/inventario-fisico`) |
+| Requerimiento | `docs/requirements/REQ_INVENTARIO.md` (toma de inventario), `REQ_VENTAS.md` (scoping), `REQ_BIPACK` (analítica) |

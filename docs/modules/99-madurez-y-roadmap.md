@@ -20,7 +20,7 @@
 | 03 | Presupuestos | Core | 🟡 | Expiración manual; no reserva stock. |
 | 04 | Crédito y CxC | Core (cartera BI) | ✅ | Mora informativa, límite no bloquea. |
 | 05 | Caja | Core | ✅ | Vender no exige caja abierta. |
-| 06 | Inventario y stock | Core | ✅ | Conteos/ajustes sin pantalla dedicada. |
+| 06 | Inventario y stock | Core | ✅ | Toma de inventario con pantalla; ajuste manual solo API. |
 | 07 | Transferencias | Core | ✅ | No hay tracking de transporte. |
 | 08 | Reservas y agenda | Core | 🟡 | Agenda, no stock; reportes incompletos. |
 | 09 | Compras y requisiciones | Core | 🟡 | Compra completada; requisición no genera OC. |
