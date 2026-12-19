@@ -244,7 +244,8 @@ Al terminar imprime un resumen con URLs, ubicación de la CA y próximos pasos.
 4. **Backup externo (regla 3-2-1)**: el backup diario vive en `/opt/erp/backups/`
    (30 días de retención). Si se eligió destino en el instalador (pregunta del
    wizard "Copiar los backups fuera de la máquina"), **cada corrida copia además
-   el dump cifrado fuera de la máquina**: pendrive/disco montado, otra máquina
+   un bundle cifrado fuera de la máquina** (dump + `.env.docker` + licencia si
+   está — sin el entorno el dump solo no alcanza para restaurar): pendrive/disco montado, otra máquina
    por Tailscale (rsync+SSH) o nube S3-compatible (rclone, incluido en el bundle).
    Se activa o cambia después sin re-instalar con `/opt/erp/backup-config.sh`
    (`offsite test` lo prueba, `offsite status` muestra el historial). Sin destino
@@ -255,9 +256,12 @@ Al terminar imprime un resumen con URLs, ubicación de la CA y próximos pasos.
    del cliente en mano):
    ```bash
    openssl enc -d -aes-256-cbc -pbkdf2 -pass file:.offsite.key \
-       -in erp-FECHA.sql.gz.enc | gunzip > restaurar.sql.gz
+       -in erp-FECHA.tar.gz.enc | tar xzf -
+   # queda: erp-FECHA.sql.gz (dump) + .env.docker (+ license/license.json)
    # …y después el restore normal (mismo camino que --restore del instalador)
    ```
+   Las copias viejas (`erp-FECHA.sql.gz.enc`, solo dump) se descifran como
+   antes: `openssl enc -d … -in erp-FECHA.sql.gz.enc | gunzip > restaurar.sql.gz`.
 5. Si es perfil `laptop`: **cifrado de disco activado** (BitLocker/LUKS) — exigirlo
    al cliente antes de cargar datos reales.
 6. Registrar el cliente en el **inventario de instalaciones**: cliente, versión
