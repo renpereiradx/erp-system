@@ -1,7 +1,7 @@
 # AGENTS.md — ERP System (Monorepo)
 
 Instrucciones para agentes AI de coding que trabajen en este workspace.
-Última actualización: 2026-11-19
+Última actualización: 2026-12-19
 
 ---
 
@@ -173,6 +173,14 @@ src/domain/<feature>/  ← Lógica de negocio pura (cálculos, validaciones)
 > `DESIGN.md` (tokens y recetas). Si el sketch de referencia es desktop-only, adaptar los
 > breakpoints en el MISMO diff, no dejar el pendiente.
 
+> **Pulido anti-slop (skill `unslop`):** cuando una pantalla parezca generada por IA o se pida
+> pulir/rediseñar una UI existente, cargar `unslop`: audita las señales (spacing, color, iconos,
+> copy, tipografía, layout, detalles, visuales, motion), define una dirección derivada del
+> producto y aplica las 9 pasadas en orden sin cambiar features ni el orden de las secciones.
+> Mostrar auditoría + dirección y esperar confirmación antes de editar, salvo que el usuario ya
+> haya pedido "hacelo". Se compone con `frontend-design` (dirección), `ui-ux-pro-max`
+> (layout/a11y) y `DESIGN.md` (tokens y recetas); no reemplaza el Design System Fluent 2.
+
 > **Performance React (skill `vercel-react-best-practices`):** usar siempre esta skill del
 > workspace al escribir o refactorizar React en `erp-webapp/`, siempre que sea conveniente:
 > features nuevas, hooks con estado, listas, data fetching y refactors → auditar contra sus
@@ -241,6 +249,7 @@ Skills instaladas en este workspace (`.zcode/skills/`, espejo `.agents/skills/`)
 | `vercel-react-best-practices` | React en `erp-webapp/`: features, hooks, listas, data fetching, refactors | Dominio: perf FE    |
 | `frontend-design`             | UI nueva o rediseño visual (dirección estética, tipografía)              | Dominio: diseño UI  |
 | `ui-ux-pro-max`               | Cualquier trabajo de UI/UX: layout responsive, accesibilidad, interacción, tipografía/color, revisión de interfaces | Dominio: UI/UX      |
+| `unslop`                      | Pulir/rediseñar UI con señales de "generada por IA": spacing, color, iconos, copy, tipografía, layout, visuales, motion | Dominio: pulido UI  |
 
 `ui-ux-pro-max` se consulta por CLI desde la raíz del workspace: `python3 .agents/skills/ui-ux-pro-max/scripts/search.py "<intención>" --domain ux|style|typography|color|icons|gsap|chart|product` (o `--stack html-tailwind|react`, `--design-system`).
 
@@ -255,8 +264,8 @@ Skills instaladas en este workspace (`.zcode/skills/`, espejo `.agents/skills/`)
 > alcance real, incluyendo llamadores y tests que tu cambio rompe); las skills de dominio deciden
 > **CÓMO** (patrones `rerender-*`/`rendering-*`/`bundle-*` de vercel; dirección estética de
 > frontend-design + `DESIGN.md`; layout responsive, accesibilidad y patrones de interacción de
-> `ui-ux-pro-max`). El diff ganador es el más corto que cumple TODAS las reglas del dominio —
-> minimal jamás significa descuidado.
+> `ui-ux-pro-max`; pulido anti-slop de `unslop`). El diff ganador es el más corto que cumple
+> TODAS las reglas del dominio — minimal jamás significa descuidado.
 
 > **`ponytail` nunca recorta**: validación en fronteras de confianza, manejo de errores que
 > previene pérdida de datos, seguridad, accesibilidad, i18n, tests de lógica no trivial (Regla
