@@ -6,9 +6,9 @@
 |:--|:--|
 | Módulo | Instalación on-premise de clientes sobre Windows |
 | Código | GUIDE-INST-WINDOWS |
-| Versión | v1.5 |
-| Estado | Vigente (instalación limpia + re-corrida verificadas E2E 12/12; desde el fix BE `428a6ff` el bundle trae TODAS las imágenes — base incluidas — y la Fase 1 es 100% offline; WSL2/Docker Desktop según GUIDE_ENTORNO_DEV_WINDOWS §4-5; desde REQ_DEPLOY v0.14 la licencia/clave embebidas en el bundle se autodetectan en TODOS los modos del instalador) |
-| Fecha | 2026-10-29 |
+| Versión | v1.6 |
+| Estado | Vigente (instalación limpia + re-corrida verificadas E2E 12/12; desde el fix BE `428a6ff` el bundle trae TODAS las imágenes — base incluidas — y la Fase 1 es 100% offline; WSL2/Docker Desktop según GUIDE_ENTORNO_DEV_WINDOWS §4-5; desde REQ_DEPLOY v0.14 la licencia/clave embebidas en el bundle se autodetectan en TODOS los modos del instalador; modo online customer-hub opt-in documentado en §5 desde v1.6) |
+| Fecha | 2026-12-19 |
 | Audiencia | Implementación / soporte |
 | Guía madre | [`GUIDE_INSTALACION_NUEVO_CLIENTE.md`](GUIDE_INSTALACION_NUEVO_CLIENTE.md) (misma licencia, mismos perfiles, mismo instalador) |
 
@@ -157,6 +157,15 @@ puertos, la URL, la versión desplegada y las rutas de credenciales/CA.
 
   (Con la licencia FUERA del bundle: agregar `--license ~/ruta/license.json
   --license-public-key ~/ruta/licensing-public.key`.)
+
+  > **Licencia online customer-hub (opt-in, REQ_BIPACK v2.9):** si el cliente
+  > contrató con licencia del hub, en vez de la pareja firmada se pasan
+  > `--customer-hub-url https://hub... --customer-hub-api-key ch_... --license
+  > ~/ruta/clave-hub.txt` (archivo de texto con la clave opaca `K7M2P-...`; no
+  > se usa `--license-public-key`). Es el mismo instalador y el mismo wizard
+  > (terminal y web) que en Linux — detalle en la guía madre §5 y en
+  > [`RUNBOOK_LICENCIAS.md`](RUNBOOK_LICENCIAS.md) §4d. El modo firmado sigue
+  > siendo el default: actualizar no cambia el modo de un cliente existente.
 
 El instalador corre sus 12 pasos idénticos a Linux (pre-chequeos, secrets
 nuevos, PostgreSQL, imágenes del bundle, migraciones, seeds, admin, licencia,
@@ -310,6 +319,7 @@ prompt final confirma la actualización (ya no hay que tipear `y`).
 
 | Versión | Fecha | Cambio | Autor |
 |:--|:--|:--|:--|
+| v1.6 | 2026-12-19 | §5 nota nueva: modo online customer-hub opt-in (REQ_BIPACK v2.9) con flags `--customer-hub-url/--customer-hub-api-key/--license <clave.txt>`, sin `--license-public-key`; mismo instalador/wizard que Linux (guía madre §5, RUNBOOK §4d). El modo firmado sigue default | renpereiradx + agente |
 | v1.5 | 2026-10-29 | §7 nota nueva: la copia externa cifrada del backup (regla 3-2-1, RF-DEPLOY-027) corre DENTRO de la misma tarea del Programador — sin tarea extra; destinos pendrive/Tailscale/nube S3 elegibles en el wizard y cambiables con `/opt/erp/backup-config.sh`; si el destino no está disponible la corrida avisa sin romper el backup local (detalle en guía madre §6.4). Ficha v1.3→v1.5 (v1.4 no se había reflejado en la ficha) | renpereiradx + agente |
 | v1.4 | 2026-10-22 | §5/§7: el instalador agenda el backup SOLO — al detectar WSL crea la tarea "ERP backup diario" del Programador de tareas vía `powershell.exe` (interop; 12:30, arranque en batería, recuperación de inicios perdidos, hora configurable con `ERP_BACKUP_TIME`; una tarea por instalación paralela; re-corridas no pisan una tarea existente). Cae el requisito manual de `ERP_SKIP_SYSTEMD=1` + tarea a mano (quedan como opt-out y como fallback si el interop está deshabilitado). §9 filas actualizadas (REQ_DEPLOY v0.15, RF-DEPLOY-025; origen: instalación real en laptop del cliente con el backup sin agendar) | renpereiradx + agente |
 | v1.3 | 2026-10-19 | §5: el modo flags/`--yes` también autodetecta la licencia/clave embebidas en el bundle (REQ_DEPLOY v0.14, RF-DEPLOY-024 — antes solo el wizard las veía y un `--yes` dejaba la instalación sin `LICENSE_PUBLIC_KEY`); flags de licencia solo si viajan fuera del bundle. §9 fila nueva para instalaciones viejas/nombres equivocados | renpereiradx + agente |

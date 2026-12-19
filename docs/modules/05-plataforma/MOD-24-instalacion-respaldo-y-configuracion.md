@@ -50,6 +50,7 @@ restaurar.
 | Perfil servidor | Servidor con TLS y terminales por navegador. | `REQ_DEPLOY:75-76` (RF-004) |
 | Instalador idempotente | Se puede re-ejecutar sin romper datos. | `REQ_DEPLOY:83` (RF-011) |
 | Wizard interactivo | Instala sin memorizar flags. | `REQ_DEPLOY:88` (RF-016) |
+| Licencia online customer-hub (opt-in) | Instalación hub-aware: URL + API key + clave opaca, sin clave pública; el modo firmado sigue default y migrar es un corte coordinado con rollback. | `REQ_DEPLOY:100` (RF-028) · detalle en [MOD-23](MOD-23-licenciamiento-y-ediciones.md) |
 | Smoke test final | Verifica health, versión y login admin. | `REQ_DEPLOY:88` (RF-014) |
 | Datos maestros iniciales | IVA 10/5/0, monedas, medios de pago y categoría. | `REQ_DEPLOY:78` (RF-012) |
 | Backup diario | Copia automática con retención de 30 días. | `REQ_DEPLOY:80` (RF-013) |

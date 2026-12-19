@@ -6,11 +6,11 @@
 |:------|:------|
 | Módulo | Catálogo de paquetes / ediciones del producto |
 | Código | GUIDE-PAQUETES |
-| Versión | v1.3 |
+| Versión | v1.4 |
 | Estado | Vigente |
-| Fecha | 2026-11-10 |
+| Fecha | 2026-12-19 |
 | Audiencia | Comercial, soporte y clientes |
-| Requerimiento | [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (v2.7 — notificaciones en el pack, RN-14) |
+| Requerimiento | [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (v2.7 — notificaciones en el pack, RN-14; v2.9 — modo online opt-in, nota en §4) |
 
 ---
 
@@ -25,7 +25,7 @@
 | **Sucursales activas** | **1 (la principal)** | 1 incluida; cada adicional se paga | 1 incluida; cada adicional se paga |
 | **Terminales POS por sucursal** | Sin límite | **1 terminal activa por sucursal** | Sin límite |
 | **Precio** | Gratis | Ver comercial | Ver comercial |
-| **Requiere archivo de licencia** | No — arranca solo | Sí (`license.json` edición Core) | Sí (`license.json` edición Core+BI) |
+| **Requiere archivo de licencia** | No — arranca solo | Sí (`license.json` edición Core; o clave de texto si se contrató online — ver §4) | Sí (`license.json` edición Core+BI; o clave de texto si se contrató online — ver §4) |
 
 > El límite de terminales es por SUCURSAL: cada sucursal de una instalación Core
 > opera una terminal activa. Con el pack Premium se agregan todas las que el
@@ -83,7 +83,7 @@
 
 | Situación | Qué hacer |
 |:----------|:----------|
-| Compró (o evaluación vencida) | El proveedor envía el `license.json` por correo. Un administrador lo carga desde **Configuración → Licencia → "Instalar licencia…"**, o desde la pantalla de bloqueo si el sistema ya está bloqueado. Aplica al instante, sin reiniciar ni visitar el servidor. |
+| Compró (o evaluación vencida) | El proveedor envía el `license.json` por correo (o la clave de texto, si la contratación fue online). Un administrador lo carga desde **Configuración → Licencia → "Instalar licencia…"**, o desde la pantalla de bloqueo si el sistema ya está bloqueado. Aplica al instante, sin reiniciar ni visitar el servidor. |
 | Quiere subir de Core a Core+BI | Igual: se carga la nueva licencia y el módulo BI (y las terminales extra) se habilitan en caliente. |
 | **Quiere abrir otra sucursal** | Se paga la sucursal adicional y el proveedor envía una licencia re-emitida. Un administrador la carga en **Configuración → Licencia → "Instalar licencia…"** y la nueva sucursal se puede crear al instante (sin reinstall ni visita técnica). La card de Licencia muestra _Sucursales activas: N de M_. |
 | **Se muda de local** | No se paga nada extra: crear la sucursal nueva y **desactivar** la vieja (Configuración → Sucursales). La cuota cuenta solo sucursales activas, así que el lugar queda libre. Ojo: antes de desactivar, ningún usuario debe tener la vieja como su sucursal predeterminada. Las terminales de la vieja dejan de funcionar (aviso "sucursal desactivada") — vincularlas de nuevo a la nueva. |
@@ -91,9 +91,16 @@
 | Cambió de computadora (laptop → servidor) | La licencia viaja con la instalación; no hay que re-emitirla (ver [`GUIDE_MIGRACION_LAPTOP_A_SERVIDOR.md`](GUIDE_MIGRACION_LAPTOP_A_SERVIDOR.md)). |
 | Instalación nueva con licencia ya comprada | El instalador acepta `--license` + `--license-public-key` (ver [`GUIDE_INSTALACION_NUEVO_CLIENTE.md`](GUIDE_INSTALACION_NUEVO_CLIENTE.md) §5). |
 
+> **Licencia online (opt-in):** algunas contrataciones se activan con una
+> clave de texto en vez del archivo firmado. Para el cliente el trámite es el
+> mismo: el proveedor la envía y un administrador la carga desde
+> **Configuración → Licencia** (acepta el archivo `.txt` con la clave), sin
+> reinstalar. Las ediciones, la cuota de sucursales y la vida perpetua no
+> cambian.
+
 Nadie en la instalación puede fabricar ni alterar una licencia: el archivo va
 firmado digitalmente por el proveedor y el sistema lo verifica antes de
-aplicarlo.
+aplicarlo (la clave online se verifica contra el proveedor al cargarla).
 
 ## 5. Preguntas frecuentes
 
@@ -124,6 +131,7 @@ aplicarlo.
 
 ## 6. Historia de cambios
 
+| v1.4 | 2026-12-19 | **Nota de licencia online opt-in (REQ_BIPACK v2.9):** según cómo se contrató, la activación puede ser con el `license.json` firmado o con una clave de texto (`.txt`) que se carga igual desde Configuración → Licencia. Sin cambios de ediciones, cuotas ni modelo perpetuo; el modo firmado sigue siendo el default | renpereiradx + agente |
 | v1.3 | 2026-11-10 | **Centro de notificaciones en el pack (REQ_BIPACK v2.7, RN-14):** la campana del header (stock, cobros vencidos, presupuestos por vencer, cajas abiertas de días previos, tipos de cambio del día sin registrar) pasa a ser parte de Core + BI Premium — es supervisión gerencial. En Core la campana no aparece. Dentro de una instalación con pack, todos los roles la ven (sin restricción por rol) | renpereiradx + agente |
 | v1.2 | 2026-10-30 | **Cuota de sucursales (REQ_BIPACK v2.5, RN-12):** toda instalación opera 1 sucursal activa; cada adicional se paga y se habilita con licencia re-emitida cargada desde la web. Core multi-sucursal sin BI. Evaluación = 1 sucursal (cierra la fuga del trial) | renpereiradx + agente |
 
