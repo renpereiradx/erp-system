@@ -45,7 +45,10 @@ servicios con agenda.
 | Estados | RESERVED, CONFIRMED, CANCELLED; COMPLETED al vender. | `domain.go:261-274` |
 | Anti doble reserva | La base impide dos reservas activas para el mismo recurso y horario. | Migración `20261004190602:1-20` |
 | Expiración de reservas vencidas | Las RESERVED vencidas se liberan automáticamente (sweep cada 15 min y al operar). | Migración `20261004190603` |
-| Generación automática de slots | Define hora de inicio/fin, duración de slot y zona horaria. | `internal/inventory/http/routes.go:60-66` |
+| Horario semanal flexible | Varios tramos por día (mañana/tarde con descanso), días cerrados y slots de 1 hora. | Migración `20261220130756_flexible_schedule_config`; `ScheduleSettings.tsx` |
+| Excepciones por fecha | Feriados o mantenimiento cerrados y horarios especiales que pisan el día de la semana. | Migración `20261220130756`; `domain/reservation/scheduleConfig.ts` |
+| Sincronización de slots | Crea faltantes, quita libres fuera de los tramos y conserva reservas activas avisando conflictos. | `POST /schedules/sync`; `transactions.sync_schedules_for_date` |
+| Bloqueo manual de un horario | Un slot libre puede bloquearse/desbloquearse sin borrar la configuración. | `PUT /schedules/{id}/availability` |
 | Venta con varias reservas | Una venta puede completar varias reservas confirmadas en la misma transacción. | Migración `20261029100847` |
 | Activar/desactivar el módulo | El negocio decide si usa agenda; si no, el menú y el paso de reserva desaparecen. | `settings/domain.go:70-74` |
 
@@ -53,8 +56,9 @@ servicios con agenda.
 
 ## 4. Cómo se ve en la práctica
 
-1. El negocio configura los productos reservables y sus horarios (inicio, fin, duración).
-2. El sistema genera los slots.
+1. El negocio configura los productos reservables y su horario semanal (tramos por día,
+   excepciones por fecha y zona horaria) y aplica la configuración al rango de fechas.
+2. El sistema genera/sincroniza los slots de 1 hora por tramo, preservando reservas activas.
 3. La recepción elige producto, fecha y horario; asigna el cliente.
 4. La reserva queda RESERVED; si el cliente confirma, pasa a CONFIRMED.
 5. Al llegar, el cajero busca la reserva y la convierte en venta.
@@ -73,6 +77,10 @@ servicios con agenda.
 - **La reserva no descuenta stock.** El stock se mueve cuando la reserva se convierte en
   venta.
 - **La configuración del módulo es global al negocio**, no por sucursal.
+- **Una reserva no puede cruzar un descanso ni un día cerrado**: los slots deben existir,
+  ser consecutivos y estar disponibles para la ventana pedida.
+- **Cambiar el horario no borra reservas**: la sincronización quita solo slots libres fuera
+  de los tramos y avisa cuántos slots reservados quedaron fuera.
 
 ---
 
@@ -85,7 +93,8 @@ servicios con agenda.
 | **No hay pago de seña** | La reserva no cobra; el pago se hace al convertir en venta. |
 | **Historial y reportes incompletos** | `ReservationHistoryDashboard` y `ReservationScheduleDashboard` existen pero no están ruteados; hay un fallback con números fijos en el hook. |
 | **No hay lista de espera** | No gestiona cola de espera por franja. |
-| **No hay reservas recurrentes** | No hay "todos los martes a las 18". |
+| **No hay reservas recurrentes** | No hay "todos los martes a las 18" (el horario semanal sí se repite). |
+| **Slots solo en horas exactas** | La granularidad es de 60 minutos; no hay slots de 15/30/45 min ni precios por minuto. |
 | **No hay integración con calendario externo** | No sincroniza con Google Calendar/Outlook. |
 | **No hay multi-recurso por reserva** | Una reserva es de un producto; varias reservas se combinan en la venta. |
 
@@ -147,6 +156,6 @@ servicios con agenda.
 | Dominio | `business_management/internal/inventory/domain.go:255-390` |
 | Servicio | `business_management/internal/inventory/service.go:409-450` |
 | Rutas | `business_management/internal/inventory/http/routes.go:54-81` |
-| Migraciones | `20260508000000_*`, `20261004190602_*`, `20261004190603_*`, `20261029100847_*` |
+| Migraciones | `20260508000000_*`, `20261004190602_*`, `20261004190603_*`, `20261029100847_*`, `20261220130756_flexible_schedule_config` |
 | Pantalla | `erp-webapp/src/features/reservations-schedule/` |
 | Configuración | `settings/domain.go:70-74` (`modules.reservations.enabled`) |
