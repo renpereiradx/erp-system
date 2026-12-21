@@ -40,7 +40,7 @@ servicios con agenda.
 | Capacidad | Qué significa para el cliente | Evidencia |
 |:--|:--|:--|
 | Grilla de horarios por producto/fecha | Ve qué franjas están libres y cuáles ocupadas. | `features/reservations-schedule/ReservationDashboard.tsx` |
-| Disponibilidad y duración | Calcula bloques consecutivos disponibles según duración. | `internal/inventory/domain.go:337-355` |
+| Disponibilidad y duración | Calcula minutos consecutivos disponibles según los slots reales y permite reservar desde un slot individual. | `domain/reservation/slotAvailability.ts`; `has_schedule_slots_available` |
 | Crear, editar, cancelar y confirmar | El ciclo completo de una reserva. | Migración `20260508000000:37-42` |
 | Estados | RESERVED, CONFIRMED, CANCELLED; COMPLETED al vender. | `domain.go:261-274` |
 | Anti doble reserva | La base impide dos reservas activas para el mismo recurso y horario. | Migración `20261004190602:1-20` |
@@ -49,6 +49,7 @@ servicios con agenda.
 | Excepciones por fecha | Feriados o mantenimiento cerrados y horarios especiales que pisan el día de la semana. | Migración `20261220130756`; `domain/reservation/scheduleConfig.ts` |
 | Sincronización de slots | Crea faltantes, quita libres fuera de los tramos y conserva reservas activas avisando conflictos. | `POST /schedules/sync`; `transactions.sync_schedules_for_date` |
 | Bloqueo manual de un horario | Un slot libre puede bloquearse/desbloquearse sin borrar la configuración. | `PUT /schedules/{id}/availability` |
+| Reserva y precio por slot | La reserva se mide en minutos múltiplos del slot y se cobra precio del servicio × cantidad de slots. | `manage_reserve`; migración `20261221160933_reserve_duration_minutes_slots` |
 | Venta con varias reservas | Una venta puede completar varias reservas confirmadas en la misma transacción. | Migración `20261029100847` |
 | Activar/desactivar el módulo | El negocio decide si usa agenda; si no, el menú y el paso de reserva desaparecen. | `settings/domain.go:70-74` |
 
@@ -59,8 +60,10 @@ servicios con agenda.
 1. El negocio configura los productos reservables y su horario semanal (tramos por día,
    duración de slot de 30 o 60 min, excepciones por fecha y zona horaria) y aplica la
    configuración al rango de fechas.
-2. El sistema genera/sincroniza los slots de 1 hora por tramo, preservando reservas activas.
-3. La recepción elige producto, fecha y horario; asigna el cliente.
+2. El sistema genera/sincroniza los slots según la duración configurada (30 o 60 min) por
+   tramo, preservando reservas activas.
+3. La recepción elige producto, fecha y horario (un slot de 30 min puede reservarse solo, o
+   varios slots consecutivos); asigna el cliente.
 4. La reserva queda RESERVED; si el cliente confirma, pasa a CONFIRMED.
 5. Al llegar, el cajero busca la reserva y la convierte en venta.
 6. La reserva queda COMPLETED y la venta sigue su flujo normal (pago, stock, ticket).
@@ -82,6 +85,9 @@ servicios con agenda.
   ser consecutivos y estar disponibles para la ventana pedida.
 - **Cambiar el horario no borra reservas**: la sincronización quita solo slots libres fuera
   de los tramos y avisa cuántos slots reservados quedaron fuera.
+- **El slot es la unidad de reserva y de precio**: la duración se guarda en minutos y debe ser
+  múltiplo del `slot_minutes` del recurso. Un slot de 30 min cuesta 1 × precio del servicio;
+  dos slots (1 h) cuestan 2 ×. Con slots de 60 min, 1 h cuesta 1 × (comportamiento previo).
 
 ---
 
@@ -95,7 +101,7 @@ servicios con agenda.
 | **Historial y reportes incompletos** | `ReservationHistoryDashboard` y `ReservationScheduleDashboard` existen pero no están ruteados; hay un fallback con números fijos en el hook. |
 | **No hay lista de espera** | No gestiona cola de espera por franja. |
 | **No hay reservas recurrentes** | No hay "todos los martes a las 18" (el horario semanal sí se repite). |
-| **Slots de 30 o 60 minutos** | La duración del slot es configurable por recurso. Las reservas siguen expresándose y cobrándose en horas enteras: con slots de 30 min, una reserva de 1 h ocupa dos slots consecutivos. No hay slots de 15 min ni precio por minuto. |
+| **Duración limitada a slots completos** | La duración de la reserva debe ser múltiplo del slot configurado (30 o 60 min). No hay slots de 15 min ni duraciones arbitrarias por minuto; el precio se calcula por slot, no por hora. |
 | **No hay integración con calendario externo** | No sincroniza con Google Calendar/Outlook. |
 | **No hay multi-recurso por reserva** | Una reserva es de un producto; varias reservas se combinan en la venta. |
 
@@ -157,6 +163,6 @@ servicios con agenda.
 | Dominio | `business_management/internal/inventory/domain.go:255-390` |
 | Servicio | `business_management/internal/inventory/service.go:409-450` |
 | Rutas | `business_management/internal/inventory/http/routes.go:54-81` |
-| Migraciones | `20260508000000_*`, `20261004190602_*`, `20261004190603_*`, `20261029100847_*`, `20261220130756_flexible_schedule_config` |
+| Migraciones | `20260508000000_*`, `20261004190602_*`, `20261004190603_*`, `20261029100847_*`, `20261220130756_flexible_schedule_config`, `20261221153504_schedule_slot_30_minutes`, `20261221160933_reserve_duration_minutes_slots` |
 | Pantalla | `erp-webapp/src/features/reservations-schedule/` |
 | Configuración | `settings/domain.go:70-74` (`modules.reservations.enabled`) |
