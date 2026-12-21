@@ -45,7 +45,7 @@ servicios con agenda.
 | Estados | RESERVED, CONFIRMED, CANCELLED; COMPLETED al vender. | `domain.go:261-274` |
 | Anti doble reserva | La base impide dos reservas activas para el mismo recurso y horario. | Migración `20261004190602:1-20` |
 | Expiración de reservas vencidas | Las RESERVED vencidas se liberan automáticamente (sweep cada 15 min y al operar). | Migración `20261004190603` |
-| Horario semanal flexible | Varios tramos por día (mañana/tarde con descanso), días cerrados y slots de 1 hora. | Migración `20261220130756_flexible_schedule_config`; `ScheduleSettings.tsx` |
+| Horario semanal flexible | Varios tramos por día (mañana/tarde con descanso), días cerrados y slots configurables de 30 o 60 minutos. | Migraciones `20261220130756_flexible_schedule_config`, `20261221153504_schedule_slot_30_minutes`; `ScheduleSettings.tsx` |
 | Excepciones por fecha | Feriados o mantenimiento cerrados y horarios especiales que pisan el día de la semana. | Migración `20261220130756`; `domain/reservation/scheduleConfig.ts` |
 | Sincronización de slots | Crea faltantes, quita libres fuera de los tramos y conserva reservas activas avisando conflictos. | `POST /schedules/sync`; `transactions.sync_schedules_for_date` |
 | Bloqueo manual de un horario | Un slot libre puede bloquearse/desbloquearse sin borrar la configuración. | `PUT /schedules/{id}/availability` |
@@ -57,7 +57,8 @@ servicios con agenda.
 ## 4. Cómo se ve en la práctica
 
 1. El negocio configura los productos reservables y su horario semanal (tramos por día,
-   excepciones por fecha y zona horaria) y aplica la configuración al rango de fechas.
+   duración de slot de 30 o 60 min, excepciones por fecha y zona horaria) y aplica la
+   configuración al rango de fechas.
 2. El sistema genera/sincroniza los slots de 1 hora por tramo, preservando reservas activas.
 3. La recepción elige producto, fecha y horario; asigna el cliente.
 4. La reserva queda RESERVED; si el cliente confirma, pasa a CONFIRMED.
@@ -94,7 +95,7 @@ servicios con agenda.
 | **Historial y reportes incompletos** | `ReservationHistoryDashboard` y `ReservationScheduleDashboard` existen pero no están ruteados; hay un fallback con números fijos en el hook. |
 | **No hay lista de espera** | No gestiona cola de espera por franja. |
 | **No hay reservas recurrentes** | No hay "todos los martes a las 18" (el horario semanal sí se repite). |
-| **Slots solo en horas exactas** | La granularidad es de 60 minutos; no hay slots de 15/30/45 min ni precios por minuto. |
+| **Slots de 30 o 60 minutos** | La duración del slot es configurable por recurso. Las reservas siguen expresándose y cobrándose en horas enteras: con slots de 30 min, una reserva de 1 h ocupa dos slots consecutivos. No hay slots de 15 min ni precio por minuto. |
 | **No hay integración con calendario externo** | No sincroniza con Google Calendar/Outlook. |
 | **No hay multi-recurso por reserva** | Una reserva es de un producto; varias reservas se combinan en la venta. |
 
