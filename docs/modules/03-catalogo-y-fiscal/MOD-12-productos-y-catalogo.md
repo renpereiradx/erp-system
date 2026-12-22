@@ -49,6 +49,7 @@ presentaciones.
 | Búsqueda avanzada | Busca por texto, categoría, marca, etiqueta, atributo, precio y stock. | `catalog/port.go:392-412` |
 | Catálogo comercial read-only | El vendedor ve precio, imagen y stock sin ver costos. | `features/catalog/components/CatalogBoard.tsx` |
 | Tipos de producto | PHYSICAL, SERVICE y otros; SERVICE no maneja stock. | `catalog/domain.go:160-163` |
+| Consumibles de un servicio | Un SERVICE puede tener consumibles (producto/variante + cantidad + unidad) que se descuentan al venderlo; la ficha muestra costo y margen estimado. | `catalog/service_consumable.go`; `features/products/components/ServiceConsumablesSection.tsx` |
 | Categorías con IVA por defecto | La categoría define la tasa que hereda el producto. | `models/category.go:8-20` |
 
 ---
@@ -73,7 +74,8 @@ presentaciones.
   setee.
 - **El precio vive en el producto/unidad**, no en la variante como lista separada (la
   variante tiene su propio precio si se configura).
-- **Los servicios no manejan stock.**
+- **Los servicios no manejan stock.** Pueden consumir productos físicos si se les configuran consumibles; el stock que baja es el del insumo, no el del servicio.
+- **Los consumibles de un servicio son opcionales** y no pueden ser otro `SERVICE`.
 - **La categoría puede definir el IVA**; el producto puede heredarlo o tener una
   clasificación propia (ver [MOD-13](MOD-13-precios-costos-e-impuestos.md)).
 - **Los costos están ocultos para quien no tiene `products:cost`.** El vendedor no ve

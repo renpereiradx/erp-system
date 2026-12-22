@@ -50,6 +50,10 @@ ajuste por diferencia).
 | Bloqueo de stock negativo | El sistema no deja vender/mover más de lo que hay, salvo la excepción definida. | Migración `20260402170000:146-149` |
 | Tipos de movimiento | Venta, compra, ajuste, transferencia, producción, consumo interno y otros, cada uno con su efecto. | `domain.go:363-380`; migración `20261222120001` |
 | Consumo interno justificado | Una salida por uso en un servicio o en el negocio se registra con tipo propio (`INTERNAL_CONSUMPTION`), motivo/destino obligatorio y trazabilidad por producto/usuario/sucursal. | `internal/inventory/service.go` (`validateInternalConsumption`); `features/stock-movements/components/MovementForm.tsx` |
+| Consumibles por servicio (receta) | Un producto `SERVICE` puede tener consumibles (`PHYSICAL`/`PRODUCTION`, con variante opcional) con cantidad y unidad por servicio; la ficha permite agregarlos, editarlos y eliminarlos y muestra el costo/margen estimado. | `internal/catalog/service_consumable.go`; `features/products/components/ServiceConsumablesSection.tsx`; migración `20261222120002` |
+| Consumo automático al vender | Al insertar una línea de servicio se descuenta cada consumible como `INTERNAL_CONSUMPTION` dentro de la misma transacción de la venta; stock insuficiente bloquea la venta completa. | `transactions.trigger_reduce_stock_on_sale`; `transactions.apply_service_consumables` (`20261222120002`) |
+| Ajuste y reversión del consumo | Cambiar la cantidad de la línea consume/restaura la diferencia; eliminar la línea restaura su consumo; anular la venta restaura el neto consumido (`reference_type='sale_reversal'`). | Triggers `trg_service_consumables_on_*`; `trg_restore_service_consumables_on_cancel` (`20261222120002`) |
+| Costo de insumos en el margen del servicio | La línea de venta del servicio captura como `unit_cost_snapshot` el costo de su receta (`cost_source='SERVICE_RECIPE'`) y BI lo usa para la rentabilidad del servicio. | `transactions.trg_capture_sale_line_cost`; `products.get_service_recipe_cost` (`20261222120002`) |
 | Historial antes/después | Cada movimiento guarda la cantidad anterior, la nueva, el usuario y la referencia. | `domain.go:120-137` |
 | Historial por producto y por rango | Se puede reconstruir la vida de un producto o revisar un período. | `internal/inventory/http/routes.go:104` |
 | Resumen de movimientos | Totales de entradas/salidas por período. | `routes.go:110` |
@@ -87,6 +91,14 @@ ajuste por diferencia).
 3. Al registrar, el stock baja con tipo `INTERNAL_CONSUMPTION`, queda en el historial del producto con usuario, fecha, motivo y sucursal, y el resumen del período lo muestra en su propia columna.
 4. El costo del consumo queda valuado en el movimiento; no se confunde con ventas, pérdidas ni ajustes.
 
+### Servicio con consumibles configurados (receta)
+
+1. En la ficha del producto de tipo **Servicio** se agregan los consumibles: producto o variante, cantidad y unidad por servicio (por ejemplo, «Crema para peinar: 10 g»).
+2. La sección muestra el **costo estimado por servicio** y, si el servicio tiene precio de venta, el **margen estimado**.
+3. Al vender el servicio (venta directa o conversión de turno), la misma transacción descuenta cada consumible del stock como `INTERNAL_CONSUMPTION`, con referencia a la venta y el servicio.
+4. Si el stock de un consumible no alcanza, la venta no se graba y se informa el insumo faltante. Si no hay consumibles configurados, el servicio se vende sin mover stock de insumos.
+5. Al cambiar la cantidad del servicio se ajusta el consumo; al eliminar la línea o anular la venta se restaura el stock. La línea vendida guarda el costo de la receta para que el margen histórico del servicio no cambie si después cambian los costos.
+
 ### Toma de inventario físico
 
 1. El encargado abre la toma de la sucursal en **Toma de inventario** (una sola abierta por sucursal).
@@ -112,6 +124,9 @@ ajuste por diferencia).
   contextualiza la operación (no hay listas de precios por local).
 - **Todo movimiento deja rastro.** No se "borra" stock; se ajusta con un movimiento.
 - **El consumo interno es una salida justificada.** Exige motivo/destino y cantidad consumida mayor a cero; se registra como `INTERNAL_CONSUMPTION` (no como venta, pérdida ni ajuste) y no genera una venta.
+- **La receta del servicio es opcional.** Un `SERVICE` sin consumibles no mueve stock de insumos; uno con consumibles descuenta `cantidad por servicio × cantidad vendida`, en la unidad configurada (convertida a la unidad base del insumo).
+- **La venta con consumibles es atómica.** Si falta stock de cualquier consumible, la venta completa se revierte; no queda una venta a medias.
+- **Anular restaura el consumo neto.** La anulación revierte el consumo de la venta; editar o quitar líneas ajusta el consumo mientras la venta no esté pagada/cancelada.
 - **El stock se aplica al cerrar la toma.** Guardar un conteo no cambia el stock; el cambio
   llega de una sola vez con el cierre, cuando ya se revisó.
 - **Los productos no contados no se tocan solos.** El sistema los lista y la persona decide por
@@ -126,7 +141,10 @@ ajuste por diferencia).
 | Límite | Detalle |
 |:--|:--|
 | **Ajuste manual sin pantalla** | El backend lo soporta (`/manual_adjustment`), pero no hay UI dedicada; `/movimientos-stock` registra movimientos por `/stock-transactions`. |
-| **Consumo interno sin vínculo automático a un servicio** | La justificación/destino se guarda como texto; no hay receta de consumibles por servicio ni descuento automático al vender un `SERVICE`, ni cálculo de margen del servicio por insumos. |
+| **Consumo manual sin vínculo estructurado** | El consumo que se carga a mano en `/movimientos-stock` guarda la justificación como texto; no se elige un servicio del catálogo ni se vincula a un turno/cliente. |
+| **Sin consumo por profesional** | La receta se descuenta por servicio vendido; no existe entidad de profesional ni reparto de consumo por empleado. |
+| **Sin receta multi-nivel** | Los consumibles configurados se descuentan directo; si un consumible es `PRODUCTION` con receta propia, su receta no se explota en cascada. |
+| **Sin reporte dedicado de consumo por servicio** | El consumo queda en el ledger (`metadata.service_product_id`) y en el resumen de movimientos; no hay una pantalla específica de consumo agregado por servicio (BI puede usar el costo de la línea). |
 | **Conteo en unidad base** | Las cantidades de la toma se cargan en la unidad base del producto; no hay conteo por cajas o paquetes. |
 | **Sin hoja de conteo ni conteo cíclico** | No se imprime una hoja para contar en papel ni se programa un conteo periódico. |
 | **No hay stock reservado por pedidos** | Los pedidos de mostrador no apartan stock (ver [MOD-02](../01-operacion-comercial/MOD-02-pedidos-de-mostrador.md)). |
@@ -176,7 +194,9 @@ ajuste por diferencia).
 | "Control de vencimientos y lotes" | No existe. | "Movimientos por producto; sin trazabilidad de lote." |
 | "Precios por sucursal" | El precio no varía por sucursal. | "Precio por producto/unidad; stock por sucursal." |
 | "Reposición automática" | El BI sugiere; no genera compras. | "Análisis de reposición en BI Premium." |
-| "El consumo se descuenta solo al vender un servicio" | No hay receta/consumibles por servicio ni explosión automática al vender. | "Registrá el consumo interno con justificación y queda en el historial y el resumen." |
+| "Todo servicio descuenta insumos automáticamente" | Solo ocurre si el servicio tiene consumibles configurados; sin receta no mueve stock de insumos. | "Configurá los consumibles del servicio y al venderlos se descuentan del stock." |
+| "Descuenta la receta del consumible en cascada" | El consumo es de un nivel: no se explota la receta de un consumible `PRODUCTION`. | "Descuenta los consumibles configurados del servicio." |
+| "Controla cuánto insumo usó cada profesional" | No existe entidad de profesional ni reporte por empleado. | "El consumo queda asociado al servicio y a la venta." |
 
 ---
 
@@ -191,6 +211,9 @@ ajuste por diferencia).
 6. Abrir una toma de inventario, guardar un conteo de dos productos y mostrar el avance y la
    lista **Sin contar**. Marcar uno para llevarlo a cero, cerrar y mostrar el stock corregido
    en **Movimientos de Stock**.
+7. En un producto Servicio, configurar un consumible (cantidad por servicio), mostrar el
+   costo/margen estimado, vender el servicio y ver el movimiento `Consumo interno` en el
+   historial del insumo; anular la venta y mostrar que el stock vuelve.
 
 **Qué no intentar:** ajuste manual desde la UI, conteo en cajas, lotes/vencimientos, stock
 reservado por pedidos.
@@ -204,8 +227,9 @@ reservado por pedidos.
 | Dominio | `business_management/internal/inventory/domain.go` |
 | Servicio | `business_management/internal/inventory/service.go` |
 | Rutas | `business_management/internal/inventory/http/routes.go` |
-| Migraciones | `database/migrations/20260402170000_*`, `20260402212000_*`, `20261215174211_create_inventory_takes`, `20261217093234_*`, `20261217095643_*`, `20261217152749_*`, `20261222120001_internal_consumption_stock_movement` |
+| Migraciones | `database/migrations/20260402170000_*`, `20260402212000_*`, `20261215174211_create_inventory_takes`, `20261217093234_*`, `20261217095643_*`, `20261217152749_*`, `20261222120001_internal_consumption_stock_movement`, `20261222120002_service_consumables` |
 | Toma de inventario | `business_management/internal/inventory/take_service.go`, `internal/platform/postgres/take_repo.go`, `internal/inventory/http_take.go` |
 | Pantalla | `erp-webapp/src/features/stock-movements/`, `erp-webapp/src/features/inventory-takes/` (`/inventario-fisico`) |
-| Tests consumo interno | `business_management/internal/inventory/internal_consumption_test.go`; `erp-webapp/src/features/stock-movements/__tests__/MovementFormConsumption.test.tsx` |
+| Tests consumo interno | `business_management/internal/inventory/internal_consumption_test.go`; `business_management/internal/catalog/service_consumable_test.go`; `erp-webapp/src/features/products/components/__tests__/ServiceConsumablesSection.test.tsx`; `erp-webapp/src/features/stock-movements/__tests__/MovementFormConsumption.test.tsx` |
+| Consumibles del servicio | `business_management/internal/catalog/service_consumable.go`, `internal/platform/postgres/service_consumable_repo.go`, `erp-webapp/src/features/products/components/ServiceConsumablesSection.tsx` |
 | Requerimiento | `docs/requirements/REQ_INVENTARIO.md` (toma de inventario), `REQ_VENTAS.md` (scoping), `REQ_BIPACK` (analítica) |
