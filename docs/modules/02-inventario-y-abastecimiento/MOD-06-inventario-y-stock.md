@@ -48,7 +48,8 @@ ajuste por diferencia).
 | Stock por producto, sucursal y variante | Sabe qué hay en cada local y en cada talle/color. | `internal/inventory/domain.go:35-44` |
 | Resolución de sucursal | La operación toma la sucursal explícita, la única disponible o la del documento. | Migración `20260402170000` |
 | Bloqueo de stock negativo | El sistema no deja vender/mover más de lo que hay, salvo la excepción definida. | Migración `20260402170000:146-149` |
-| Tipos de movimiento | Venta, compra, ajuste, transferencia, producción y otros, cada uno con su efecto. | `domain.go:239-250`; migración `20260402212000` |
+| Tipos de movimiento | Venta, compra, ajuste, transferencia, producción, consumo interno y otros, cada uno con su efecto. | `domain.go:363-380`; migración `20261222120001` |
+| Consumo interno justificado | Una salida por uso en un servicio o en el negocio se registra con tipo propio (`INTERNAL_CONSUMPTION`), motivo/destino obligatorio y trazabilidad por producto/usuario/sucursal. | `internal/inventory/service.go` (`validateInternalConsumption`); `features/stock-movements/components/MovementForm.tsx` |
 | Historial antes/después | Cada movimiento guarda la cantidad anterior, la nueva, el usuario y la referencia. | `domain.go:120-137` |
 | Historial por producto y por rango | Se puede reconstruir la vida de un producto o revisar un período. | `internal/inventory/http/routes.go:104` |
 | Resumen de movimientos | Totales de entradas/salidas por período. | `routes.go:110` |
@@ -79,6 +80,13 @@ ajuste por diferencia).
 2. Se registra un ajuste manual con motivo y usuario.
 3. El stock queda en 8 y el historial muestra el cambio.
 
+### Consumo interno (producto usado en un servicio o en el local)
+
+1. Se parte de la ficha del producto (**Registrar consumo**) o de **Movimientos de stock → Registrar**.
+2. Se elige la categoría **Consumo interno**, la cantidad consumida y el destino/justificación obligatoria (por ejemplo, «Corte de cabello» o «Uso en el local»).
+3. Al registrar, el stock baja con tipo `INTERNAL_CONSUMPTION`, queda en el historial del producto con usuario, fecha, motivo y sucursal, y el resumen del período lo muestra en su propia columna.
+4. El costo del consumo queda valuado en el movimiento; no se confunde con ventas, pérdidas ni ajustes.
+
 ### Toma de inventario físico
 
 1. El encargado abre la toma de la sucursal en **Toma de inventario** (una sola abierta por sucursal).
@@ -103,6 +111,7 @@ ajuste por diferencia).
 - **El precio no es por sucursal.** El precio vive en el producto/unidad; la sucursal solo
   contextualiza la operación (no hay listas de precios por local).
 - **Todo movimiento deja rastro.** No se "borra" stock; se ajusta con un movimiento.
+- **El consumo interno es una salida justificada.** Exige motivo/destino y cantidad consumida mayor a cero; se registra como `INTERNAL_CONSUMPTION` (no como venta, pérdida ni ajuste) y no genera una venta.
 - **El stock se aplica al cerrar la toma.** Guardar un conteo no cambia el stock; el cambio
   llega de una sola vez con el cierre, cuando ya se revisó.
 - **Los productos no contados no se tocan solos.** El sistema los lista y la persona decide por
@@ -116,7 +125,8 @@ ajuste por diferencia).
 
 | Límite | Detalle |
 |:--|:--|
-| **Ajuste manual sin pantalla** | El backend lo soporta (`/manual_adjustment`), pero no hay UI dedicada; `/movimientos-stock` solo consulta `/stock-transactions`. |
+| **Ajuste manual sin pantalla** | El backend lo soporta (`/manual_adjustment`), pero no hay UI dedicada; `/movimientos-stock` registra movimientos por `/stock-transactions`. |
+| **Consumo interno sin vínculo automático a un servicio** | La justificación/destino se guarda como texto; no hay receta de consumibles por servicio ni descuento automático al vender un `SERVICE`, ni cálculo de margen del servicio por insumos. |
 | **Conteo en unidad base** | Las cantidades de la toma se cargan en la unidad base del producto; no hay conteo por cajas o paquetes. |
 | **Sin hoja de conteo ni conteo cíclico** | No se imprime una hoja para contar en papel ni se programa un conteo periódico. |
 | **No hay stock reservado por pedidos** | Los pedidos de mostrador no apartan stock (ver [MOD-02](../01-operacion-comercial/MOD-02-pedidos-de-mostrador.md)). |
@@ -166,6 +176,7 @@ ajuste por diferencia).
 | "Control de vencimientos y lotes" | No existe. | "Movimientos por producto; sin trazabilidad de lote." |
 | "Precios por sucursal" | El precio no varía por sucursal. | "Precio por producto/unidad; stock por sucursal." |
 | "Reposición automática" | El BI sugiere; no genera compras. | "Análisis de reposición en BI Premium." |
+| "El consumo se descuenta solo al vender un servicio" | No hay receta/consumibles por servicio ni explosión automática al vender. | "Registrá el consumo interno con justificación y queda en el historial y el resumen." |
 
 ---
 
@@ -193,7 +204,8 @@ reservado por pedidos.
 | Dominio | `business_management/internal/inventory/domain.go` |
 | Servicio | `business_management/internal/inventory/service.go` |
 | Rutas | `business_management/internal/inventory/http/routes.go` |
-| Migraciones | `database/migrations/20260402170000_*`, `20260402212000_*`, `20261215174211_create_inventory_takes`, `20261217093234_*`, `20261217095643_*`, `20261217152749_*` |
+| Migraciones | `database/migrations/20260402170000_*`, `20260402212000_*`, `20261215174211_create_inventory_takes`, `20261217093234_*`, `20261217095643_*`, `20261217152749_*`, `20261222120001_internal_consumption_stock_movement` |
 | Toma de inventario | `business_management/internal/inventory/take_service.go`, `internal/platform/postgres/take_repo.go`, `internal/inventory/http_take.go` |
 | Pantalla | `erp-webapp/src/features/stock-movements/`, `erp-webapp/src/features/inventory-takes/` (`/inventario-fisico`) |
+| Tests consumo interno | `business_management/internal/inventory/internal_consumption_test.go`; `erp-webapp/src/features/stock-movements/__tests__/MovementFormConsumption.test.tsx` |
 | Requerimiento | `docs/requirements/REQ_INVENTARIO.md` (toma de inventario), `REQ_VENTAS.md` (scoping), `REQ_BIPACK` (analítica) |
