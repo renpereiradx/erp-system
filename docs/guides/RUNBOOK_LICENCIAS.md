@@ -14,24 +14,28 @@
   baseline). Agotados: **bloqueo total** — solo login, refresh, logout y `/system/license`
   (ver + cargar) responden; el resto devuelve 403 `LICENSE_EXPIRED` y el FE muestra la
   pantalla "licencia requerida".
-- **Licencia Core:** perpetua (`expires_at: null`, `-modules core`) — BI apagado, ERP Core 100%,
-  **1 terminal POS activa por sucursal** (RN-10: las terminales adicionales son del Premium).
-- **Licencia Core+BI:** perpetua (`expires_at: null`, `-modules bi`) — todo el pack, terminales
-  sin límite. La evaluación vigente también cuenta como Premium para las terminales.
+- **Licencia Core (v3.0, mensual):** `expires_at`/`valid_until` a ~30 días y `-modules core`
+  — BI apagado, ERP Core 100% mientras esté vigente, **1 terminal POS activa por sucursal**
+  (RN-10: las terminales adicionales son del Premium). Las licencias perpetuas emitidas antes
+  de v3.0 (`expires_at: null`) siguen vigentes.
+- **Licencia Core+BI (v3.0, mensual):** vencimiento a ~30 días y `-modules bi` — todo el pack,
+  terminales sin límite. La evaluación vigente también cuenta como Premium para las terminales.
 - Catálogo de paquetes para el cliente (comercial/soporte): `docs/guides/GUIDE_PAQUETES_CLIENTE.md`.
 - La licencia tiene **dos modos** (v2.9):
   - **Default — archivo JSON firmado (ed25519):** el backend la lee en boot con
     **hot-reload por mtime** (instalar, renovar o revocar no requiere reinicio), sin
     internet y con `LICENSE_PUBLIC_KEY` en `.env.docker`.
-  - **Opt-in — clave opaca online contra customer-hub:** se activa solo definiendo
-    `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY`. `LICENSE_FILE` guarda la clave opaca
-    (`K7M2P-...`), `LICENSE_PUBLIC_KEY` no se usa y el backend verifica
-    `GET /v1/license/verify` del hub al arrancar y cada 6 h (`LICENSE_HUB_REFRESH`).
+  - **Clave opaca online contra customer-hub (recomendado para clientes mensuales):** se
+    activa definiendo `CUSTOMER_HUB_BASE_URL` + `CUSTOMER_HUB_API_KEY`. `LICENSE_FILE` guarda
+    la clave opaca (`K7M2P-...`), `LICENSE_PUBLIC_KEY` no se usa y el backend verifica
+    `GET /v1/license/verify` del hub al arrancar y cada 6 h (`LICENSE_HUB_REFRESH`), pero
+    aplica el vencimiento (`valid_until`) **localmente** aunque el hub todavía no responda.
     `valid:false` es autoritativo (revocación/expiración remota); ante error de red,
     timeout, 5xx o 429 usa la última verificación válida **cacheada en memoria** hasta
-    `LICENSE_HUB_GRACE_DAYS` (default 14 días) — un reinicio del backend pierde esa caché.
-    **No hay conversión automática entre formatos**; migrar un cliente es un corte
-    coordinado (§4d) y el modo firmado sigue siendo el default.
+    `LICENSE_HUB_GRACE_DAYS` (default 14 días) sin pasar nunca de `valid_until` — un reinicio
+    del backend pierde esa caché. La renovación mensual extiende `valid_until` de la misma
+    licencia desde el hub. **No hay conversión automática entre formatos**; migrar un cliente
+    es un corte coordinado (§4d).
 - `LICENSE_ENFORCE=true` (default en installs del instalador) activa el control; **ni el admin
   lo bypasea**. `false` solo en dev (fail-open, sin trial ni bloqueos).
 - El rescate es **web** y requiere el permiso `license:write` (administrador — v2.1): desde
@@ -40,10 +44,12 @@
   con PUT `/api/v1/system/license`; el backend verifica la firma o la clave contra el hub
   antes de persistir (un candidato inválido/vencido se rechaza con 400) y el sistema
   desbloquea en caliente. No hace falta SSH.
-- Una licencia firmada pero VENCIDA (demo) **degrada a Core**: BI apagado, ERP operativo —
-  no bloquea el sistema ni re-regala la evaluación (v2.1); en modo hub `reason: expired`
-  también degrada a Core conservando la cuota de sucursales. Solo la evaluación agotada sin
-  licencia bloquea; el reloj del trial siempre corre desde el primer arranque.
+- **Una licencia VENCIDA (v3.0) bloquea todo el sistema** — firmada o con `reason: expired`
+  en modo hub — tras la gracia configurable (`LICENSE_GRACE_DAYS`, 0 días por defecto): solo
+  login, sesión, logout y `/system/license` responden; el resto devuelve 403
+  `LICENSE_EXPIRED`. No re-regala la evaluación; los datos no se borran. Al renovar desde el
+  hub la instalación se desbloquea sola (reintento cada 30 s estando bloqueada). El reloj del
+  trial siempre corre desde el primer arranque.
 - **Sucursales (v2.5, RN-BIPACK-12):** toda instalación opera **1 sucursal ACTIVA** (MAIN
   la consume) — evaluación incluida. Cada sucursal adicional se paga y viaja en el campo
   firmado `branch_limit` (`-branches` al emitir; default 1). Crear o REACTIVAR una
@@ -89,27 +95,29 @@ chmod 600 ~/licencias/custodia/vendor.key   # solo tu usuario puede leerla
 #     instalador lo avisa): sin ella, las copias externas de ese cliente
 #     SON ILEGIBLES y no hay forma de recuperarlas.
 
-# 2b. Emitir la licencia de un cliente (MODELO NORMAL: compra única, PERPETUA —
-#     sin -days la licencia no vence jamás; decisión de negocio 2026-09-22):
-#   Core+BI (todo el pack):
+# 2b. Emitir la licencia de un cliente EN MODO FIRMADO LEGACY (sin hub).
+#     v3.0: la venta normal es MENSUAL y se gestiona en customer-hub (§2d) para
+#     renovar desde el hub. Este modo firmado queda para clientes legacy o
+#     instalaciones sin internet: las licencias con plazo se renuevan con un
+#     archivo nuevo (§4) y al vencer bloquean todo el sistema (tras la gracia).
+#   Core+BI mensual (todo el pack, 30 días):
 /tmp/licensegen issue \
   -key ~/licencias/custodia/vendor.key \
   -customer "Cliente Demo Sucursal Centro" \
   -edition core+bi -modules bi \
-  -days 3 \
+  -days 30 \
   -out ~/licencias/entregas/cliente-demo-centro/license.json
-#   Core SIN BI (perpetua, BI apagado — REQ_BIPACK v2.0 RF-029):
+#   Core SIN BI (mensual, BI apagado — RF-029):
 # /tmp/licensegen issue -key ~/licencias/custodia/vendor.key \
-#   -customer "Cliente Core" -edition core -modules core \
+#   -customer "Cliente Core" -edition core -modules core -days 30 \
 #   -out ~/licencias/entregas/cliente-core/license.json
 #   Core MULTI-SUCURSAL sin BI (v2.5: la cuota de sucursales es independiente
 #   del pack — N sucursales activas, 1 terminal POS por sucursal):
 # /tmp/licensegen issue -key ~/licencias/custodia/vendor.key \
 #   -customer "Cliente 3 sucursales" -edition core -modules core -branches 3 \
-#   -out ~/licencias/entregas/cliente-3-sucursales/license.json
-# Casos especiales ÚNICAMENTE a pedido (demo/trial con plazo):
-#   -days 365            → vence al año
-#   -expires 2027-09-21T12:00:00Z → fecha fija (gana sobre -days).
+#   -days 30 -out ~/licencias/entregas/cliente-3-sucursales/license.json
+# Licencias legadas perpetuas (sin -days) solo a pedido; -expires RFC3339 fija
+# fecha exacta y gana sobre -days.
 ```
 
 **Flags de edición y módulos (qué significa cada uno):**
@@ -193,8 +201,9 @@ frontend Flutter — ver `customer-hub/docs/integration/README.md` y
    `{"edition":"core+bi","modules":["bi"]}` y `{"branch_limit": 3}` (Core:
    `{"edition":"core","modules":["core"]}`; sin cuota: omitir `branch_limit` o `0` =
    ilimitado, RN-12).
-2. Emitir la licencia al cliente: `cmd/admin license issue -project <slug> -client <uuid>
-   -plan <code>` — sin `-valid-until` es perpetua; con `-valid-until` solo demos/plazos.
+2. Emitir la licencia al cliente (v3.0, mensual): `cmd/admin license issue -project <slug>
+   -client <uuid> -plan <code> -valid-until <ahora + 30 días RFC3339>` (o desde el panel
+   Flutter, que precarga +30 días; `-valid-until` vacío deja una licencia perpetua legacy).
 3. Entregar la clave (`K7M2P-...`) por canal seguro; si se pierde se emite otra (no se
    recupera el hash). No hay conversión automática desde un `license.json` firmado: para
    pasar un cliente existente al hub ver §4d.
@@ -246,18 +255,33 @@ opcionales) en el `.env.docker` nuevo o conservado. Los updates heredan la confi
    `curl -s -H "Authorization: Bearer <token>" http://localhost:5050/api/v1/system/license`
    → `"status":"active"` + `days_remaining` razonable (en modo hub, `active` o `grace`).
 
-## 4. Renovación
+## 4. Renovación (v3.0)
+
+**Modo customer-hub (mensual, recomendado):** se renueva la **misma licencia** extendiendo
+`valid_until`; la clave del cliente no cambia y no hay que reinstalar nada.
+
+```bash
+go run ./cmd/admin license renew -id <uuid-licencia> -valid-until 2027-01-21T00:00:00Z
+# equivalentes: panel Flutter → Licencias → Renovar, o POST /v1/admin/licenses/{id}/renew
+#   con {"valid_until":"2027-01-21T00:00:00Z"}
+```
+
+- La nueva fecha debe ser futura y posterior al vencimiento actual; una licencia revocada no
+  se renueva (409).
+- Instalación activa: la próxima reverificación (≤6 h) trae la nueva fecha (o inmediatamente
+  si se recarga la clave/estado).
+- Instalación bloqueada por vencimiento: el gate consulta cada 30 s y el backend reintenta
+  contra el hub cada 30 s → se desbloquea sola, sin intervención del cliente.
+- Si además cambia edición o cuota: gestionar el plan/licencia en el hub; la próxima
+  reverificación aplica el cambio (o instalar la clave nueva por rescate web, §4b).
+
+**Modo firmado legacy:**
 
 1. Emitir nueva licencia (§2b) con `-days` nuevo o `-expires` futuro (mismo par de claves —
    la pública del cliente no cambia).
 2. Reemplazar `license.json` en el servidor (copy-over atómico o mv).
 3. Al siguiente request el backend recarga por mtime: `system/license` debe reportar
    `active` con el nuevo vencimiento. **Sin reinicio.**
-
-En modo customer-hub (v2.9) los entitlements salen del plan del hub: para cambiar edición,
-cuota o vencimiento se gestiona la licencia/plan en el hub y la próxima reverificación (≤6 h)
-o una recarga de clave aplica el cambio; si se emite una clave nueva, instalarla por archivo
-o rescate web (§4b) fuerza verificación inmediata.
 
 ## 4b. Activación / rescate web (v2.0 — post-evaluación o post-venta)
 
@@ -337,14 +361,14 @@ La evaluación corre con **1 sucursal** (MAIN). Dos caminos:
 
 - **Compra pactada:** cerrar la venta base ya con la cuota que necesita (`-branches N`,
   situación A) — el reloj de evaluación se corta al instalar la licencia.
-- **Demo extendida:** emitir una licencia EVALUATIVA con plazo (`-days`), `-branches N` y
-  los módulos de la edición que interesa mostrar. Es un caso especial con vencimiento:
-  al vencer degrada a Core (no bloquea) y el cliente decide.
+- **Demo extendida:** emitir una licencia con plazo (`-days`), `-branches N` y los módulos
+  de la edición que interesa mostrar. Al vencer bloquea todo el sistema (v3.0) hasta renovar
+  o cargar una licencia nueva.
 
 ### F. Instalación existente con licencia PRE-v2.5 (sin `branch_limit`)
 
 Las licencias emitidas antes del 2026-10-30 no traen el campo: la instalación queda
-**sin límite de sucursales para siempre** (la compra perpetua no se retro-limita). En modo
+**sin límite de sucursales para siempre** (las licencias legacy no se retro-limitan). En modo
 customer-hub la equivalencia es no definir `branch_limit` (o 0) en `plan.limits`. Para
 pasar un cliente existente al modelo por sucursal:
 
@@ -390,8 +414,9 @@ por cliente; **no existe conversión automática** entre el JSON firmado y la cl
 
 1. **Espejar la licencia en customer-hub:** crear cliente + licencia con la misma
    edición/módulos (`edition`, `modules`), la misma cuota (`branch_limit`; las licencias
-   pre-v2.5 sin cuota se replican omitiendo el límite o `0` = ilimitado) y `valid_until`
-   nulo si la compra fue perpetua. Entregar la clave opaca (`K7M2P-...`) al operador.
+   pre-v2.5 sin cuota se replican omitiendo el límite o `0` = ilimitado). Las licencias
+   legacy perpetuas se replican con `valid_until` nulo; los clientes mensuales nuevos usan
+   `valid_until` a 30 días. Entregar la clave opaca (`K7M2P-...`) al operador.
 2. **Backup del `license.json` firmado** (es el rollback): copiarlo aparte. Si se migra con
    el instalador y clave nueva, éste respalda el firmado automáticamente en
    `$ERP_ROOT/backups/license-pre-hub-<fecha>.json.bak` antes de reemplazarlo — verificar
