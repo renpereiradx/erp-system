@@ -50,6 +50,7 @@ servicios con agenda.
 | Sincronización de slots | Crea faltantes, quita libres fuera de los tramos y conserva reservas activas avisando conflictos. | `POST /schedules/sync`; `transactions.sync_schedules_for_date` |
 | Bloqueo manual de un horario | Un slot libre puede bloquearse/desbloquearse sin borrar la configuración. | `PUT /schedules/{id}/availability` |
 | Reserva y precio por slot | La reserva se mide en minutos múltiplos del slot y se cobra precio del servicio × cantidad de slots. | `manage_reserve`; migración `20261221160933_reserve_duration_minutes_slots` |
+| Desglose de tiempo en UI y comprobantes | Reserva, carrito, detalle de venta y ticket/PDF muestran `1 servicio × 2 turnos de 30 min = 1 h`. | Migración `20261222094933_reserve_slot_minutes_snapshot`; `formatReservationBreakdown`; `documents/reservation_breakdown.go` |
 | Venta con varias reservas | Una venta puede completar varias reservas confirmadas en la misma transacción. | Migración `20261029100847` |
 | Activar/desactivar el módulo | El negocio decide si usa agenda; si no, el menú y el paso de reserva desaparecen. | `settings/domain.go:70-74` |
 
@@ -66,7 +67,9 @@ servicios con agenda.
    varios slots consecutivos); asigna el cliente.
 4. La reserva queda RESERVED; si el cliente confirma, pasa a CONFIRMED.
 5. Al llegar, el cajero busca la reserva y la convierte en venta.
-6. La reserva queda COMPLETED y la venta sigue su flujo normal (pago, stock, ticket).
+6. La reserva queda COMPLETED y la venta sigue su flujo normal (pago, stock, ticket). El
+   ticket/comprobante y la UI de venta muestran el desglose de tiempo: cantidad de turnos,
+   duración de cada turno y total (`1 servicio × 2 turnos de 30 min = 1 h`).
 7. Si el cliente no viene, la reserva se cancela o expira.
 
 ---
@@ -88,6 +91,9 @@ servicios con agenda.
 - **El slot es la unidad de reserva y de precio**: la duración se guarda en minutos y debe ser
   múltiplo del `slot_minutes` del recurso. Un slot de 30 min cuesta 1 × precio del servicio;
   dos slots (1 h) cuestan 2 ×. Con slots de 60 min, 1 h cuesta 1 × (comportamiento previo).
+- **El snapshot del turno no cambia después**: la reserva guarda el `slot_minutes` vigente al
+  crearse. Si luego la agenda del producto cambia de 30 a 60 min, las reservas, ventas y
+  tickets existentes siguen mostrando `2 turnos de 30 min`.
 
 ---
 
