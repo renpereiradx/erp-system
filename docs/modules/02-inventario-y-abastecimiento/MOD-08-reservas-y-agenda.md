@@ -45,12 +45,14 @@ servicios con agenda.
 | Estados | RESERVED, CONFIRMED, CANCELLED; COMPLETED al vender. | `domain.go:261-274` |
 | Anti doble reserva | La base impide dos reservas activas para el mismo recurso y horario. | Migración `20261004190602:1-20` |
 | Expiración de reservas vencidas | Las RESERVED vencidas se liberan automáticamente (sweep cada 15 min y al operar). | Migración `20261004190603` |
-| Horario semanal flexible | Varios tramos por día (mañana/tarde con descanso), días cerrados y slots configurables de 30 o 60 minutos. | Migraciones `20261220130756_flexible_schedule_config`, `20261221153504_schedule_slot_30_minutes`; `ScheduleSettings.tsx` |
+| Horario semanal flexible | Varios tramos por día (inicio + cantidad de turnos), días cerrados y duración de turno configurable entre 5 y 240 minutos (ej. 15, 20, 25, 30, 45, 60). | Migraciones `20261220130756_flexible_schedule_config`, `20261221153504_schedule_slot_30_minutes`, `20261222120000_turno_blocks_flexible_slots`; `ScheduleSettings.tsx` |
 | Excepciones por fecha | Feriados o mantenimiento cerrados y horarios especiales que pisan el día de la semana. | Migración `20261220130756`; `domain/reservation/scheduleConfig.ts` |
 | Sincronización de slots | Crea faltantes, quita libres fuera de los tramos y conserva reservas activas avisando conflictos. | `POST /schedules/sync`; `transactions.sync_schedules_for_date` |
 | Bloqueo manual de un horario | Un slot libre puede bloquearse/desbloquearse sin borrar la configuración. | `PUT /schedules/{id}/availability` |
 | Reserva y precio por slot | La reserva se mide en minutos múltiplos del slot y se cobra precio del servicio × cantidad de slots. | `manage_reserve`; migración `20261221160933_reserve_duration_minutes_slots` |
-| Desglose de tiempo en UI y comprobantes | Reserva, carrito, detalle de venta y ticket/PDF muestran `1 servicio × 2 turnos de 30 min = 1 h`. | Migración `20261222094933_reserve_slot_minutes_snapshot`; `formatReservationBreakdown`; `documents/reservation_breakdown.go` |
+| Desglose de tiempo en UI y comprobantes | Reserva, carrito, detalle de venta y ticket/PDF muestran `1 servicio × 2 turnos de 30 min = 1 h` y el cálculo `2 turnos x 50.000 = 100.000`. | Migración `20261222094933_reserve_slot_minutes_snapshot`; `formatReservationBreakdown`; `documents/reservation_breakdown.go` |
+| Precio por turno explícito | Configuración, reserva, walk-in, carrito, detalle y comprobantes muestran el precio del servicio como precio de un turno y el total `N turnos × precio`. | `ScheduleSettings.tsx`; `ReservationForm.tsx`; `WalkInReservationForm.tsx`; `SalesCartGrid.tsx`; `SalesOrderDetail.tsx`; `documents/reservation_breakdown.go` |
+| Versionado de agenda | Cambiar la duración del turno no recalcula la versión vigente: se crea una nueva versión con otra vigencia; turnos, reservas y comprobantes anteriores se conservan. | `service.go` (`UpsertConfigByProduct`); `schedule_generation_config`; `ScheduleSettings.tsx` |
 | Venta con varias reservas | Una venta puede completar varias reservas confirmadas en la misma transacción. | Migración `20261029100847` |
 | Activar/desactivar el módulo | El negocio decide si usa agenda; si no, el menú y el paso de reserva desaparecen. | `settings/domain.go:70-74` |
 
@@ -58,18 +60,19 @@ servicios con agenda.
 
 ## 4. Cómo se ve en la práctica
 
-1. El negocio configura los productos reservables y su horario semanal (tramos por día,
-   duración de slot de 30 o 60 min, excepciones por fecha y zona horaria) y aplica la
-   configuración al rango de fechas.
-2. El sistema genera/sincroniza los slots según la duración configurada (30 o 60 min) por
-   tramo, preservando reservas activas.
-3. La recepción elige producto, fecha y horario (un slot de 30 min puede reservarse solo, o
-   varios slots consecutivos); asigna el cliente.
+1. El negocio configura los productos reservables y su horario semanal (tramos por día
+   definidos como hora de inicio + cantidad de turnos, duración de turno de 5 a 240 min,
+   excepciones por fecha y zona horaria) y aplica la configuración al rango de fechas.
+2. El sistema genera/sincroniza los turnos según la duración configurada por tramo,
+   preservando reservas activas.
+3. La recepción elige producto, fecha y horario (un turno puede reservarse solo, o varios
+   turnos consecutivos); asigna el cliente.
 4. La reserva queda RESERVED; si el cliente confirma, pasa a CONFIRMED.
 5. Al llegar, el cajero busca la reserva y la convierte en venta.
 6. La reserva queda COMPLETED y la venta sigue su flujo normal (pago, stock, ticket). El
-   ticket/comprobante y la UI de venta muestran el desglose de tiempo: cantidad de turnos,
-   duración de cada turno y total (`1 servicio × 2 turnos de 30 min = 1 h`).
+   ticket/comprobante y la UI de venta muestran el desglose de tiempo (cantidad de turnos,
+   duración de cada turno y total, `1 servicio × 2 turnos de 30 min = 1 h`) y el precio
+   (`2 turnos x 50.000 = 100.000`).
 7. Si el cliente no viene, la reserva se cancela o expira.
 
 ---
@@ -88,12 +91,22 @@ servicios con agenda.
   ser consecutivos y estar disponibles para la ventana pedida.
 - **Cambiar el horario no borra reservas**: la sincronización quita solo slots libres fuera
   de los tramos y avisa cuántos slots reservados quedaron fuera.
-- **El slot es la unidad de reserva y de precio**: la duración se guarda en minutos y debe ser
-  múltiplo del `slot_minutes` del recurso. Un slot de 30 min cuesta 1 × precio del servicio;
-  dos slots (1 h) cuestan 2 ×. Con slots de 60 min, 1 h cuesta 1 × (comportamiento previo).
+- **La unidad de reserva y de precio es el turno, no la hora**: la duración se guarda en
+  minutos y debe ser múltiplo del `slot_minutes` del recurso. Un turno cuesta 1 × precio del
+  servicio; N turnos cuestan N ×. No se exige que el turno divida 60: con turnos de 25 min, el
+  operador elige 2 turnos (50 min) o 3 turnos (1 h 15 min) según lo que pida el cliente.
+- **Precio por turno explícito**: el precio del servicio es el precio de un turno; la
+  configuración, reserva, walk-in, carrito, detalle y comprobantes lo muestran junto al total
+  `N turnos × precio` para que el usuario sepa cuánto vale cada turno.
+- **Tramo = inicio + cantidad de turnos**: cada tramo semanal o excepción se guarda como
+  `start_minute` + `slot_count`; el fin se deriva con la duración del turno. No quedan minutos
+  sobrantes al final del tramo.
+- **Cambiar la duración del turno crea una nueva versión**: no se recalcula la configuración
+  vigente ni se reinterpretan turnos ya generados. La nueva versión rige desde otra fecha de
+  vigencia; las reservas históricas conservan su snapshot.
 - **El snapshot del turno no cambia después**: la reserva guarda el `slot_minutes` vigente al
-  crearse. Si luego la agenda del producto cambia de 30 a 60 min, las reservas, ventas y
-  tickets existentes siguen mostrando `2 turnos de 30 min`.
+  crearse. Si luego se crea una nueva versión con otra duración, las reservas, ventas y
+  tickets existentes siguen mostrando `2 turnos de 30 min` (o la duración original).
 
 ---
 
@@ -107,7 +120,7 @@ servicios con agenda.
 | **Historial y reportes incompletos** | `ReservationHistoryDashboard` y `ReservationScheduleDashboard` existen pero no están ruteados; hay un fallback con números fijos en el hook. |
 | **No hay lista de espera** | No gestiona cola de espera por franja. |
 | **No hay reservas recurrentes** | No hay "todos los martes a las 18" (el horario semanal sí se repite). |
-| **Duración limitada a slots completos** | La duración de la reserva debe ser múltiplo del slot configurado (30 o 60 min). No hay slots de 15 min ni duraciones arbitrarias por minuto; el precio se calcula por slot, no por hora. |
+| **Duración limitada a turnos completos** | La duración de la reserva debe ser múltiplo del turno configurado (entero entre 5 y 240 min; ej. 15, 20, 25, 30, 45, 60). No se reserva una fracción de turno; el precio se calcula por turno, no por hora. |
 | **No hay integración con calendario externo** | No sincroniza con Google Calendar/Outlook. |
 | **No hay multi-recurso por reserva** | Una reserva es de un producto; varias reservas se combinan en la venta. |
 
@@ -169,6 +182,6 @@ servicios con agenda.
 | Dominio | `business_management/internal/inventory/domain.go:255-390` |
 | Servicio | `business_management/internal/inventory/service.go:409-450` |
 | Rutas | `business_management/internal/inventory/http/routes.go:54-81` |
-| Migraciones | `20260508000000_*`, `20261004190602_*`, `20261004190603_*`, `20261029100847_*`, `20261220130756_flexible_schedule_config`, `20261221153504_schedule_slot_30_minutes`, `20261221160933_reserve_duration_minutes_slots` |
+| Migraciones | `20260508000000_*`, `20261004190602_*`, `20261004190603_*`, `20261029100847_*`, `20261220130756_flexible_schedule_config`, `20261221153504_schedule_slot_30_minutes`, `20261221160933_reserve_duration_minutes_slots`, `20261222094933_reserve_slot_minutes_snapshot`, `20261222120000_turno_blocks_flexible_slots` |
 | Pantalla | `erp-webapp/src/features/reservations-schedule/` |
 | Configuración | `settings/domain.go:70-74` (`modules.reservations.enabled`) |
