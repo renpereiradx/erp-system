@@ -297,6 +297,25 @@ El documento debe explicar, como mínimo, cómo crear planes (`features`, `limit
 
 ---
 
+## Novedades de customer-hub
+
+Antes de planificar trabajo nuevo, consultá las capacidades del hub que este proyecto todavía no revisó (la base es la de Tailscale; el hostname público no publica esta ruta y responde `404`):
+
+    curl -fsS -H "Authorization: Bearer $CUSTOMER_HUB_DEV_TOKEN" \
+      "https://darthrpm-pc.tail80269b.ts.net:8443/v1/developer/capabilities?status=new"
+
+- Lista vacía: no hay nada nuevo.
+- Si alguna capacidad aplica a este repositorio, proponé su integración siguiendo sus `guides`; no la implementes sin aprobación.
+- Al integrarla, o si no aplica, registrá el resultado:
+
+      curl -fsS -X PUT "https://darthrpm-pc.tail80269b.ts.net:8443/v1/developer/capabilities/<code>" \
+        -H "Authorization: Bearer $CUSTOMER_HUB_DEV_TOKEN" -H "Content-Type: application/json" \
+        -d '{"status":"adopted","note":"<PR o motivo>"}'
+
+La primera vez, el listado incluye todas las capacidades del hub: el equipo marca como `adopted` las que ya usa y como `dismissed` las que no le aplican, y a partir de ahí solo aparecen las novedades.
+
+---
+
 ## Reglas Generales
 
 1. **Separación de repos**: Backend y frontend son repositorios Git independientes. No mezcles lógica.
