@@ -283,6 +283,20 @@ Skills instaladas en este workspace (`.zcode/skills/`, espejo `.agents/skills/`)
 
 ---
 
+## Documentación de producto en customer-hub
+
+La documentación que usan los operadores de customer-hub para cargar planes y licencias del ERP vive en el repositorio `customer-hub` (hermano en `/home/darthrpm/dev/customer-hub`), no en este repo:
+
+- Fuente: `customer-hub/docs/products/erp.md` (slug del proyecto en el hub: `erp`).
+- Publicación: el sitio de documentación de customer-hub la renderiza en `/sitio/docs/products/erp/`.
+- Referencias del contrato: `customer-hub/docs/integration/erp.md`, `customer-hub/docs/integration/plan-schema.md` y `business_management/docs/guides/licensing-hub.md` en este workspace.
+
+El documento debe explicar, como mínimo, cómo crear planes (`features`, `limits`, tipos, obligatoriedad, opciones/rangos, semántica de omitido/`0`/ilimitado, ejemplos JSON y esquema de plan si está declarado) y qué tipos de licencia tiene el ERP (vigencia mensual/perpetua u otra, renovación, vencimiento, revocación, periodo de gracia, `max_installations`, modo Ed25519 legacy vs. hub online y comportamiento ante cada `reason` de `valid: false`).
+
+**Decisión obligatoria en cada cambio:** antes de cerrar cualquier tarea o commit, decidir si el cambio afecta lo anterior. Si afecta planes, `features`/`limits`, esquema de planes, licencias, vigencia, renovación, revocación, instalaciones o comportamiento de licenciamiento, actualizar `customer-hub/docs/products/erp.md` en el mismo trabajo (respetando las reglas de `customer-hub`: no commitear ni pushear su repo sin pedido expreso) y mantener alineado el esquema declarado con `PUT /v1/developer/plan-schema` si corresponde. Si no afecta, no tocar el documento y dejar constancia en la respuesta final y en el cuerpo del commit: `Documentación de producto: sin cambios (<motivo>)`.
+
+---
+
 ## Reglas Generales
 
 1. **Separación de repos**: Backend y frontend son repositorios Git independientes. No mezcles lógica.
