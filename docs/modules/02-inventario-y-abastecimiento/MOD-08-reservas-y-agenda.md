@@ -54,6 +54,7 @@ servicios con agenda.
 | Precio por turno explícito | Configuración, reserva, walk-in, carrito, detalle y comprobantes muestran el precio del servicio como precio de un turno y el total `N turnos × precio`. | `ScheduleSettings.tsx`; `ReservationForm.tsx`; `WalkInReservationForm.tsx`; `SalesCartGrid.tsx`; `SalesOrderDetail.tsx`; `documents/reservation_breakdown.go` |
 | Versionado de agenda | Cambiar la duración del turno no recalcula la versión vigente: se crea una nueva versión con otra vigencia; turnos, reservas y comprobantes anteriores se conservan. | `service.go` (`UpsertConfigByProduct`); `schedule_generation_config`; `ScheduleSettings.tsx` |
 | Venta con varias reservas | Una venta puede completar varias reservas confirmadas en la misma transacción. | Migración `20261029100847` |
+| Venta directa sin turno | Un producto reservable se puede vender sin reserva: se cobra a precio de lista y no ocupa la agenda. En el checkout, el paso Reservas ofrece registrar el turno con el servicio ya cargado. | `erp-webapp/conductor/PLAN_TURNO_OPCIONAL_VENTA_FRONTEND_2026-12-23.md`; `domain/sale/unscheduledBookable.ts` |
 | Activar/desactivar el módulo | El negocio decide si usa agenda; si no, el menú y el paso de reserva desaparecen. | `settings/domain.go:70-74` |
 
 ---
@@ -74,6 +75,11 @@ servicios con agenda.
    duración de cada turno y total, `1 servicio × 2 turnos de 30 min = 1 h`) y el precio
    (`2 turnos x 50.000 = 100.000`).
 7. Si el cliente no viene, la reserva se cancela o expira.
+
+Sin reserva previa, el producto reservable se puede vender directo: entra al carrito como
+cualquier servicio y se cobra a precio de lista. En ese caso el paso Reservas del checkout lo
+lista como "Sin turno" y ofrece registrarle el turno, con el servicio ya cargado en el
+formulario; registrar el turno reemplaza la línea por la reserva (su precio y su franja).
 
 ---
 
@@ -107,6 +113,13 @@ servicios con agenda.
 - **El snapshot del turno no cambia después**: la reserva guarda el `slot_minutes` vigente al
   crearse. Si luego se crea una nueva versión con otra duración, las reservas, ventas y
   tickets existentes siguen mostrando `2 turnos de 30 min` (o la duración original).
+- **Turno opcional**: un producto reservable se puede vender sin reserva. Se cobra al precio de
+  lista por cantidad y no ocupa la agenda; con reserva se cobra el precio de la reserva
+  (`N turnos × precio`) y la franja queda registrada. El checkout ofrece registrar el turno,
+  nunca lo exige.
+- **La venta directa no es un bono**: significa que el servicio se prestó en ese momento. No hay
+  "cobrar hoy y agendar después": una reserva solo pasa a COMPLETED mediante una venta, y
+  facturar una reserva siempre crea una venta nueva.
 
 ---
 
@@ -123,6 +136,8 @@ servicios con agenda.
 | **Duración limitada a turnos completos** | La duración de la reserva debe ser múltiplo del turno configurado (entero entre 5 y 240 min; ej. 15, 20, 25, 30, 45, 60). No se reserva una fracción de turno; el precio se calcula por turno, no por hora. |
 | **No hay integración con calendario externo** | No sincroniza con Google Calendar/Outlook. |
 | **No hay multi-recurso por reserva** | Una reserva es de un producto; varias reservas se combinan en la venta. |
+| **No hay bonos ni "pendiente de agendar"** | Cobrar un servicio hoy y agendarlo después no está soportado: facturar una reserva crea una venta nueva. La venta directa es el servicio prestado en el momento. |
+| **La venta directa no ocupa agenda** | Un reservable vendido sin turno no bloquea su franja: en un recurso exclusivo (una cancha) el horario sigue libre para otra reserva. |
 
 ---
 
@@ -135,6 +150,8 @@ servicios con agenda.
   cancelación.
 - *"Cuando el cliente llega, hay que cargar la venta de nuevo."* → conversión de reserva a
   venta.
+- *"El cliente llegó sin turno y para cobrarle tenía que registrarle una reserva."* → turno
+  opcional: se vende directo y el checkout ofrece registrar el turno.
 
 ---
 
@@ -170,8 +187,12 @@ servicios con agenda.
 4. Confirmar la reserva.
 5. Convertirla en venta y mostrar que el stock se mueve recién ahí.
 6. Cancelar otra reserva y mostrar que la franja se libera.
+7. Agregar al carrito un producto reservable sin reserva, abrir el checkout y mostrar en el
+   paso Reservas el aviso "Sin turno" con la acción "Registrar turno": se puede cobrar directo o
+   registrar el turno sin salir de la venta.
 
-**Qué no intentar:** reserva de mercadería, recordatorios, historial con KPIs, recurrencia.
+**Qué no intentar:** reserva de mercadería, recordatorios, historial con KPIs, recurrencia,
+cobrar hoy y agendar después.
 
 ---
 
