@@ -515,16 +515,20 @@ contrato de producto del hub. El navegador solo llama endpoints autenticados del
 
 - **Modo firmado (default) — inmediata (remoto no posible por diseño):** pedir al cliente
   borrar `license.json` — o hacerlo en una visita/remoto acordado. Al desaparecer el archivo
-  el pack se apaga en caliente (`403 MODULE_NOT_LICENSED`, nav BI desaparece, landing pasa a
-  `/pedidos`).
+  el estado pasa a `none` en caliente y rige la regla de evaluación/bloqueo: si la evaluación
+  sigue vigente (30 días desde el primer arranque + `LICENSE_GRACE_DAYS`) corre en modo trial
+  (Core+BI completo, 1 sucursal); si ya se agotó, bloqueo total (`403 LICENSE_EXPIRED` salvo
+  la whitelist de rescate). No hay un modo intermedio «Core» por retirar el archivo: para
+  dejar solo el ERP Core activo hay que cargar una licencia Core válida.
 - **Modo customer-hub (opt-in, v2.9) — revocación remota:** revocar la licencia en el hub
   (`cmd/admin license revoke -id <uuid> [-reason ...]` o panel). El backend recibe
   `valid:false` autoritativo en la próxima verificación (≤6 h) y lo aplica sin usar la caché
   de gracia. También se puede retirar el archivo local; sin archivo/clave el estado pasa a
-  `none`.
-- **Expiración natural:** dejar pasar `expires_at` (+ `LICENSE_GRACE_DAYS` si se pactó). En
-  modo hub, `valid_until` del plan/licencia; el FE muestra banner de aviso desde 30 días
-  antes.
+  `none` y rige la misma regla de evaluación/bloqueo.
+- **Expiración natural:** dejar pasar `expires_at` (+ `LICENSE_GRACE_DAYS` si se pactó) en
+  modo firmado. En modo hub, `valid_until` de la licencia: `reason: expired` bloquea todo sin
+  periodo de gracia post-vencimiento (la gracia `LICENSE_HUB_GRACE_DAYS` es solo ante caída
+  del hub y nunca pasa de `valid_until`). El FE muestra banner de aviso desde 30 días antes.
 - **Datos:** el gate es de acceso en runtime; revocar o expirar nunca borra datos ni el
   historial del BI.
 
