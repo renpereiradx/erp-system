@@ -6,11 +6,11 @@
 |:--|:--|
 | Módulo | Instalación on-premise de clientes |
 | Código | GUIDE-INST-CLIENTE |
-| Versión | v2.2 |
+| Versión | v2.3 |
 | Estado | Vigente (probada contra el ensayo E2E del plan PLAN_DEPLOY_ESCALADO_ONPREMISE) |
-| Fecha | 2026-12-16 |
+| Fecha | 2026-12-24 |
 | Audiencia | Implementación / soporte |
-| Requerimiento | [`REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md`](../requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md) (RF-DEPLOY-001..003, 011..028) · [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (RN-08/09/15) |
+| Requerimiento | [`REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md`](../requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md) (RF-DEPLOY-001..003, 011..029) · [`REQ_BIPACK_LICENCIAMIENTO_BI.md`](../requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md) (RN-08/09/15) |
 
 ---
 
@@ -158,9 +158,26 @@ sudo ./business_management/deploy/scripts/install.sh \
 > cambia su modo; migrarlo es un corte coordinado con rollback
 > ([`RUNBOOK_LICENCIAS.md`](RUNBOOK_LICENCIAS.md) §4d).
 
-### Asistente gráfico (opcional)
+### Asistente gráfico
 
-El bundle trae un wizard web local en **cuatro pasos guiados** (Cliente y
+**Doble clic (v2.3):** en la raíz del bundle extraído, `instalar.sh` pide la
+contraseña de administrador y abre el asistente en el navegador —abierto como
+tu usuario, no como root—. Para **actualizar**, correr el `instalar.sh` del
+bundle nuevo.
+
+```bash
+./instalar.sh
+```
+
+- Mint/Cinnamon, KDE y Xfce: al hacer doble clic ofrecen «Ejecutar en terminal».
+- Ubuntu/GNOME (Nautilus 44+): el doble clic abre el script en el editor; usar
+  clic derecho → **«Ejecutar como programa»** (el lanzador se reabre solo en una
+  terminal para pedir la contraseña).
+- Cerrar la terminal que hospeda al asistente lo apaga con gracia: cancela una
+  instalación en curso, igual que Ctrl-C.
+
+**Desde la terminal** (servidor por SSH, sin escritorio): el bundle trae un
+wizard web local en **cuatro pasos guiados** (Cliente y
 perfil → Licencia y backup → Opciones avanzadas → Revisión) seguido de la
 instalación en vivo con progreso por fases, consola y resultado final. Recoge
 las mismas decisiones que el wizard de terminal —incluido el modo online
@@ -490,6 +507,7 @@ no trae licencia. Dos consecuencias a tener en cuenta:
 
 | Versión | Fecha | Cambio | Autor |
 |:--|:--|:--|:--|
+| v2.3 | 2026-12-24 | §5 «Asistente gráfico»: nuevo camino de **doble clic** — `instalar.sh` en la raíz del bundle pide la contraseña de administrador y abre el asistente en el navegador como el usuario (REQ_DEPLOY v0.23, RF-DEPLOY-029); comportamiento por escritorio (Mint/KDE/Xfce «Ejecutar en terminal», GNOME «Ejecutar como programa») y cierre con gracia. La variante `sudo … install-gui.sh` queda como camino por terminal (SSH). Ficha: RF-DEPLOY hasta 029 | renpereiradx + agente |
 | v2.2 | 2026-12-16 | §5 nota de modo online opt-in customer-hub (REQ_BIPACK v2.9 / REQ_DEPLOY v0.20 RF-DEPLOY-028): flags `--customer-hub-url`/`--customer-hub-api-key` + `--license` con clave opaca, API key preflight obligatorio, sin `--license-public-key`; el modo firmado sigue default y la migración es coordinada (RUNBOOK §4d) | renpereiradx + agente |
 | v2.1 | 2026-10-29 | §6.4 reescrito: la copia externa del backup ya es AUTOMÁTICA y opcional (REQ_DEPLOY v0.18/v0.19, RF-DEPLOY-027) — pregunta del wizard con tres destinos (pendrive/disco montado, otra máquina por Tailscale, nube S3 con rclone del bundle), siempre CIFRADA (openssl aes-256-cbc, clave por instalación), configurable post-install con `/opt/erp/backup-config.sh` (test/status/key) y heredada en updates; fallar la subida jamás rompe el backup local (histórico en `backups/offsite.log`). Receta de descifre para restaurar desde una copia externa + custodia de la clave junto a las licencias (RUNBOOK §2a-bis) | renpereiradx + agente |
 | v2.0 | 2026-10-19 | §2.1 contra REQ_DEPLOY v0.14 (RF-DEPLOY-024): la autodetección del instalador ahora funciona en TODOS los modos sin flags (antes `--yes`/sin TTY ignoraba la pareja embebida y la instalación quedaba ERP Core para siempre) e igual en Linux que Windows/WSL2; validación temprana de la forma (privada por error, JSON sin payload/signature, base64≠32B) y aviso del wizard si la clave llegó con otro nombre (`public.key`). Flags opcionales de emisión `--license/--license-public-key` en `make-release-bundle.sh` (cubren `SHA256SUMS`, evitan el re-tar) — el copiado manual sigue siendo el flujo normal | renpereiradx + agente |

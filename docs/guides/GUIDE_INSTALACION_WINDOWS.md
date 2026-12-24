@@ -6,9 +6,9 @@
 |:--|:--|
 | Módulo | Instalación on-premise de clientes sobre Windows |
 | Código | GUIDE-INST-WINDOWS |
-| Versión | v1.6 |
-| Estado | Vigente (instalación limpia + re-corrida verificadas E2E 12/12; desde el fix BE `428a6ff` el bundle trae TODAS las imágenes — base incluidas — y la Fase 1 es 100% offline; WSL2/Docker Desktop según GUIDE_ENTORNO_DEV_WINDOWS §4-5; desde REQ_DEPLOY v0.14 la licencia/clave embebidas en el bundle se autodetectan en TODOS los modos del instalador; modo online customer-hub opt-in documentado en §5 desde v1.6) |
-| Fecha | 2026-12-19 |
+| Versión | v1.7 |
+| Estado | Vigente (instalación limpia + re-corrida verificadas E2E 12/12; desde v1.7 el camino recomendado es el doble clic en `instalar-windows.cmd` — ⚠️ probado en su empaquetado y en su lado Linux, falta validarlo en una Windows real; la Fase 1 es 100% offline; WSL2/Docker Desktop según GUIDE_ENTORNO_DEV_WINDOWS §4-5; desde REQ_DEPLOY v0.14 la licencia/clave embebidas en el bundle se autodetectan en TODOS los modos del instalador; modo online customer-hub opt-in documentado en §5 desde v1.6) |
+| Fecha | 2026-12-24 |
 | Audiencia | Implementación / soporte |
 | Guía madre | [`GUIDE_INSTALACION_NUEVO_CLIENTE.md`](GUIDE_INSTALACION_NUEVO_CLIENTE.md) (misma licencia, mismos perfiles, mismo instalador) |
 
@@ -40,14 +40,20 @@ sobre Linux — [`GUIDE_INSTALACION_NUEVO_CLIENTE.md`](GUIDE_INSTALACION_NUEVO_C
 | RAM | 8 GB recomendado (4 GB es el piso; con 4 capar WSL con `.wslconfig`, §5 paso 6) |
 | Disco | 30 GB libres |
 | Software | WSL2 + Ubuntu, Docker Desktop — nada más: PostgreSQL y Redis corren dentro del stack |
-| Internet | Solo para la **Fase 0** (preparar la máquina). El ERP después funciona offline |
-| Del vendor | El bundle `erp-release-<v>.tar.gz` en un pendrive (+ licencia si ya compró, §5 paso 3). Desde el fix BE `428a6ff` el bundle trae TODAS las imágenes del stack — las base incluidas; con un bundle emitido antes del 2026-10-10, ver §4 paso 4 |
+| Internet | Solo para la **Fase 0** (preparar la máquina): la hace `instalar-windows.cmd` solo, o a mano (§4). El ERP después funciona offline |
+| Del vendor | El bundle `erp-release-<v>.zip` en un pendrive —el Explorador lo descomprime solo; el `.tar.gz` es el equivalente para Linux— (+ licencia si ya compró, §5 paso 3). Desde el fix BE `428a6ff` el bundle trae TODAS las imágenes del stack — las base incluidas; con un bundle emitido antes del 2026-10-10, ver §4 paso 4. Con un bundle emitido antes del 2026-12-24 (v1.7) no hay `.zip` ni `instalar-windows.cmd`: usar la terminal (§5, «A mano») |
 
 ---
 
 ## 4. Fase 0 — Preparar la máquina Windows (una vez, con internet)
 
 PowerShell **como administrador** para lo de Windows; terminal Ubuntu para lo de Linux.
+
+> **Desde v1.7 esta fase la hace `instalar-windows.cmd`** (§5): si falta WSL2,
+> Docker o `rsync`, los instala pidiendo permiso de administrador y avisa cuándo
+> hay que reiniciar o cerrar sesión. Lo que sigue es lo que hace el lanzador, y
+> sirve para hacerlo a mano o cuando la instalación automática no se puede (sin
+> internet, sin `winget`).
 
 1. **WSL2 + Ubuntu**:
 
@@ -109,9 +115,38 @@ PowerShell **como administrador** para lo de Windows; terminal Ubuntu para lo de
 
 ## 5. Fase 1 — Instalar el ERP (offline, desde el pendrive)
 
-Todo dentro de la terminal **Ubuntu**. El bundle se trabaja en el home de
-Linux (`~/`), nunca descomprimido en `/mnt/c/...` (el puente Windows-Linux
-es lentísimo para muchas archivos chicos).
+### Camino recomendado: doble clic
+
+El bundle se trabaja en el home de Linux, nunca descomprimido en `/mnt/c/...`
+(el puente Windows-Linux es lentísimo para muchos archivos chicos). El
+lanzador hace esa copia solo.
+
+1. En el Explorador: clic derecho sobre `erp-release-<v>.zip` → **Extraer
+   todo**, en un disco local (escritorio, `Descargas`, pendrive). No en una
+   carpeta de red: WSL no la ve.
+2. Entrar a la carpeta `erp-release-<v>` y hacer **doble clic en
+   `instalar-windows.cmd`**. Si Windows avisa que el archivo no está firmado,
+   elegir **Ejecutar**.
+3. El lanzador revisa la máquina y solo pide lo que falta:
+
+   | Paso | Si está todo | Si falta |
+   |:--|:--|:--|
+   | 1/4 WSL2 | sigue | ofrece instalarlo (ventana de administrador). **Reiniciar Windows** y volver a hacer doble clic |
+   | 2/4 Docker | sigue | si Docker Desktop no está: ofrece instalarlo con `winget` → **cerrar sesión**, abrir Docker Desktop una vez, aceptar los términos y volver a hacer doble clic. Si está instalado y apagado: lo abre y espera hasta 3 minutos |
+   | 3/4 rsync | sigue | lo instala dentro de Linux (necesita internet) |
+   | 4/4 Asistente | — | copia el bundle a `/root/erp-instalador/<bundle>` dentro de WSL, verifica `SHA256SUMS` y abre el asistente en el navegador de Windows |
+
+4. Seguir el asistente. **No cerrar la ventana negra mientras instala**: esa
+   ventana es la que mantiene vivo al asistente (cerrarla después de terminar
+   está bien).
+
+> El asistente corre como root de WSL (`wsl.exe -u root`): no pide contraseña
+> de Linux. La única contraseña es la de **administrador de Windows**, y solo
+> si hay que instalar WSL2 o Docker.
+
+### A mano (terminal)
+
+Todo dentro de la terminal **Ubuntu**:
 
 ```bash
 # 1. copiar el bundle del pendrive al home y descomprimir
@@ -127,10 +162,10 @@ sha256sum -c SHA256SUMS
 sudo ./business_management/deploy/scripts/install.sh
 ```
 
-**Alternativa con interfaz gráfica (recomendada en Windows):** el bundle trae
-un wizard web local que abre el navegador de Windows por interop de WSL y
-permite subir licencia/clave/backup con el selector de archivos. Escucha solo
-en `127.0.0.1` y pide un token efímero:
+**Asistente gráfico desde la terminal:** el bundle trae un wizard web local
+que abre el navegador de Windows por interop de WSL y permite subir
+licencia/clave/backup con el selector de archivos. Escucha solo en
+`127.0.0.1` y pide un token efímero:
 
 ```bash
 sudo ./business_management/deploy/scripts/install-gui.sh
@@ -201,6 +236,7 @@ días (REQ_BIPACK v2.0).
 | Pieza | Dónde vive |
 |:--|:--|
 | Instalación completa | `/opt/erp` **dentro de WSL** (ext4 de la distro, rápido y con permisos Unix reales) |
+| Bundle con el que se instaló | `/root/erp-instalador/<bundle>` dentro de WSL: lo copia `instalar-windows.cmd` antes de instalar, para no depender del pendrive; se puede borrar |
 | Contenedores | En la VM de Docker Desktop (WSL2); `restart: unless-stopped` los revive con Docker Desktop |
 | Frontend | `http://localhost:18081` publicado en loopback de WSL y reenviado a Windows por Docker Desktop |
 | Backend | `http://127.0.0.1:18080` (solo loopback; mismo contrato que Linux) |
@@ -272,11 +308,14 @@ activado el autostart) y revive los contenedores solos → ERP disponible en
 Windows, el ERP no está sirviendo (es una laptop, no un server — otra razón
 para no prometer multi-terminal sobre Windows).
 
-**Actualizar** (guía madre §7, dentro de Ubuntu, con el bundle nuevo en `~/`):
+**Actualizar**: mismo camino — descomprimir el `.zip` nuevo y hacer doble clic
+en su `instalar-windows.cmd`; el asistente reconoce la instalación previa
+(perfil, puertos, cliente) y la actualiza. A mano (guía madre §7, dentro de
+Ubuntu, con el bundle nuevo en `~/`):
 
 ```bash
 cd ~/erp-release-<nueva>
-sudo ERP_SKIP_SYSTEMD=1 ./business_management/deploy/scripts/install.sh \
+sudo ./business_management/deploy/scripts/install.sh \
     --profile laptop --client-name "<Cliente>" --yes
 ```
 
@@ -312,6 +351,12 @@ prompt final confirma la actualización (ya no hay que tipear `y`).
 | Pantalla "Licencia requerida" tras instalar | Evaluación de 30 días agotada | Igual que Linux: cargar la licencia desde esa pantalla (guía madre §8 / RUNBOOK_LICENCIAS §4b) |
 | Instaló en evaluación pese a que el bundle traía la licencia | Instalador anterior al 2026-10-19 (REQ_DEPLOY v0.14) corrido con `--yes`: ignoraba la pareja embebida — o los archivos llegaron con otros nombres (`license.json`/`licensing-public.key` exactos en `business_management/`) | Instalador del bundle nuevo, o `--license`/`--license-public-key` explícitos, o cargar la licencia desde *Configuración → Licencia* / pantalla de bloqueo |
 | Puertos 18080/18081/5433 ocupados | Casi imposible en Windows limpio | Overrides `ERP_BACKEND_PORT` / `ERP_FRONTEND_PORT` / `ERP_DB_PORT` (guía madre §5). Si el que retiene el puerto es el propio stack ERP, el instalador sigue solo |
+| Al hacer doble clic en `instalar-windows.cmd`, Windows avisa que el archivo no está firmado | El `.cmd` no lleva firma digital | Elegir **Ejecutar**. Es un script de texto: se puede abrir con el Bloc de notas |
+| El lanzador sigue en «Falta WSL2» después de reiniciar | Virtualización desactivada en el BIOS/UEFI, o Windows anterior a 10 (2004) | Fila de arriba (`wsl --install` falla): activar VT-x/AMD-V y «Plataforma de máquina virtual» |
+| El lanzador dice «Docker no responde desde WSL» | Docker Desktop sin terminar de arrancar, integración WSL desactivada para la distro, sesión no renovada tras instalarlo, o distro en WSL1 | Los cuatro pasos que imprime el lanzador; integración en Docker Desktop → Settings → Resources → WSL Integration; WSL1 → `wsl --set-version Ubuntu 2` |
+| «El bundle está en una carpeta de red y WSL no la ve» | El `.zip` se descomprimió en una unidad de red (`\\servidor\…`) | Descomprimir en un disco local o pendrive |
+| «El bundle está corrupto o incompleto» | La carpeta se copió a medias o se modificó un archivo después de empaquetar | Volver a descomprimir el `.zip` completo (o re-copiar la carpeta) y repetir el doble clic |
+| Se cerró la ventana negra en medio de la instalación | — | El asistente cancela la instalación con gracia, no la corta a mitad. Volver a hacer doble clic: el instalador es idempotente y se puede repetir |
 
 ---
 
@@ -319,6 +364,7 @@ prompt final confirma la actualización (ya no hay que tipear `y`).
 
 | Versión | Fecha | Cambio | Autor |
 |:--|:--|:--|:--|
+| v1.7 | 2026-12-24 | §5 reorganizado: **doble clic en `instalar-windows.cmd`** como camino recomendado (REQ_DEPLOY v0.23, RF-DEPLOY-029) — el lanzador sondea WSL2/Docker/rsync, instala lo que falte con permiso de administrador, copia el bundle a `/root/erp-instalador/<bundle>` dentro de WSL, verifica `SHA256SUMS` y abre el asistente; la terminal queda como «A mano». §3 bundle en `.zip` (Windows 10 no descomprime `.tar.gz`), §4 nota de que la Fase 0 la automatiza el lanzador, §6 fila del bundle copiado, §8 actualización por doble clic (y se retira el `ERP_SKIP_SYSTEMD=1` de la receta manual, que desde v1.4 ya no hace falta), §9 seis filas nuevas. ⚠️ El `.cmd` está probado en su empaquetado y en su lado Linux (`deploy/tests/launchers.test.sh`), no en una Windows real: validar en la próxima instalación | renpereiradx + agente |
 | v1.6 | 2026-12-19 | §5 nota nueva: modo online customer-hub opt-in (REQ_BIPACK v2.9) con flags `--customer-hub-url/--customer-hub-api-key/--license <clave.txt>`, sin `--license-public-key`; mismo instalador/wizard que Linux (guía madre §5, RUNBOOK §4d). El modo firmado sigue default | renpereiradx + agente |
 | v1.5 | 2026-10-29 | §7 nota nueva: la copia externa cifrada del backup (regla 3-2-1, RF-DEPLOY-027) corre DENTRO de la misma tarea del Programador — sin tarea extra; destinos pendrive/Tailscale/nube S3 elegibles en el wizard y cambiables con `/opt/erp/backup-config.sh`; si el destino no está disponible la corrida avisa sin romper el backup local (detalle en guía madre §6.4). Ficha v1.3→v1.5 (v1.4 no se había reflejado en la ficha) | renpereiradx + agente |
 | v1.4 | 2026-10-22 | §5/§7: el instalador agenda el backup SOLO — al detectar WSL crea la tarea "ERP backup diario" del Programador de tareas vía `powershell.exe` (interop; 12:30, arranque en batería, recuperación de inicios perdidos, hora configurable con `ERP_BACKUP_TIME`; una tarea por instalación paralela; re-corridas no pisan una tarea existente). Cae el requisito manual de `ERP_SKIP_SYSTEMD=1` + tarea a mano (quedan como opt-out y como fallback si el interop está deshabilitado). §9 filas actualizadas (REQ_DEPLOY v0.15, RF-DEPLOY-025; origen: instalación real en laptop del cliente con el backup sin agendar) | renpereiradx + agente |
