@@ -1,0 +1,452 @@
+{
+  "docs/sales/assets/render-flyer.mjs": {
+    "mtime": 1795109092.9824183,
+    "ast_hash": "f6707ffa5092f3ac41d82c5783459681",
+    "semantic_hash": ""
+  },
+  "skills-lock.json": {
+    "mtime": 1795096518.0586772,
+    "ast_hash": "40b7de3d72690a8a1fb2426fdef04ea6",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1796129056.549567,
+    "ast_hash": "fb7741d5b99ef074e32de042dd2cf31d",
+    "semantic_hash": ""
+  },
+  "AUDITORIA_INTEGRACION_FRONTEND_BACKEND.md": {
+    "mtime": 1785774675.643167,
+    "ast_hash": "12596dd12d6386530da1656a25bfe5e8",
+    "semantic_hash": ""
+  },
+  "conductor/ANALYSIS_UUID_SKU_PRODUCTS_2026-09-30.md": {
+    "mtime": 1790814642.9339602,
+    "ast_hash": "7ac4db0778b59bd4e2890a156e76a81b",
+    "semantic_hash": ""
+  },
+  "conductor/AUDIT_UNITS_V2_F1_F5_2026-10-03.md": {
+    "mtime": 1791054344.873346,
+    "ast_hash": "0aa6ae9b3c1f7b3726ce5c891d55d6de",
+    "semantic_hash": ""
+  },
+  "conductor/EXEC_UUID_SKU_ULID_2026-10-01.md": {
+    "mtime": 1790897841.4259775,
+    "ast_hash": "55e5c18fd4bed72c6dc9fb9cb9605ba1",
+    "semantic_hash": ""
+  },
+  "conductor/FIX_AJUSTE_VARIANTE_HISTORIAL_PRECIOS_2026-09-14.md": {
+    "mtime": 1789406492.921049,
+    "ast_hash": "6e3f3ce89aaf5396467f5f00a204d0e5",
+    "semantic_hash": ""
+  },
+  "conductor/FIX_STOCK_POR_SUCURSAL_2026-09-23.md": {
+    "mtime": 1790194035.5035062,
+    "ast_hash": "c223e430370f652cf77c2c8713a2123b",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_ANALITICA_COMPRAS_2026-10-22.md": {
+    "mtime": 1792709066.8118715,
+    "ast_hash": "02c5ff02319ba90baef1f06a3a7e1934",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_AUDITORIA_PROMOCIONES_2026-11-30.md": {
+    "mtime": 1796073273.78743,
+    "ast_hash": "eda6020eb5b8c2574d87e6884fb99387",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_BI_PACK_PREMIUM.md": {
+    "mtime": 1790618031.112174,
+    "ast_hash": "c94f633c2abc8f6dffa1c1a28dc87953",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_BUSQUEDA_VARIANTES_PLANAS.md": {
+    "mtime": 1789392087.9800863,
+    "ast_hash": "57a16e5a51028a5d3a50b365115e4cb8",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_CATALOGO_VENDEDOR.md": {
+    "mtime": 1788889456.6345873,
+    "ast_hash": "a0493a7d09a6de155cbf9b94b49b4b78",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_FILTROS_PRODUCTOS_2026-11-23.md": {
+    "mtime": 1795523962.0544722,
+    "ast_hash": "734337f71dbcdd97f4883bb0fe697d5b",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_IMPRESION_CHECKOUT_SALDO_TICKET_FRONTEND.md": {
+    "mtime": 1790865814.8660994,
+    "ast_hash": "9048f836e3179cc63b5c0b85007e2472",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_MONOROL_DESCUENTOS_CREDITO_CLIENTE.md": {
+    "mtime": 1789062591.8160846,
+    "ast_hash": "13ae91d67c002843577ec885cf85f664",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_ORDENES_GUARDADAS_2026-11-27.md": {
+    "mtime": 1795806117.4507065,
+    "ast_hash": "1f443fe9b8349f0426a39a894474e5a6",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_PEDIDOS_FASE5_MEJORAS.md": {
+    "mtime": 1789315085.5968375,
+    "ast_hash": "f7631d9c383b33ab7217fb46d0471b9e",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_PEDIDOS_FASE5_TICKET_METRICAS_STOCK.md": {
+    "mtime": 1789409073.2234445,
+    "ast_hash": "a3d4d647a382ac5103c5e7e21297dc50",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_PEDIDOS_MOSTRADOR_VENDEDOR_CAJA.md": {
+    "mtime": 1789409083.088579,
+    "ast_hash": "1f69eb5ef49c7970dd8c07fb3ad3d53b",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_PRECIO_HERENCIA_VARIANTES_2026-11-25.md": {
+    "mtime": 1795610485.1352613,
+    "ast_hash": "ed8cb388c9212f4222b2cb44a0150845",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_PROMOCIONES_TEMPORADA_2026-11-27.md": {
+    "mtime": 1795876282.7823336,
+    "ast_hash": "e2233566a043c1d328143d6084cb8f8c",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_PROMOCIONES_TIERS_2026-11-28.md": {
+    "mtime": 1796039553.597261,
+    "ast_hash": "17510fff3cc79c5233c2b5f7dd87df36",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_UNITS_CONVERSIONES_2026-09-24.md": {
+    "mtime": 1790338079.1100004,
+    "ast_hash": "1bfdacbefb81b114857013ae893ccf04",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_UNITS_V2_COMPLETACION_2026-09-30.md": {
+    "mtime": 1791138161.070734,
+    "ast_hash": "94c873e985cb9614e5212f0b2930e0fd",
+    "semantic_hash": ""
+  },
+  "conductor/PLAN_VENTAS_CREDITO_CUOTAS_2026-11-06.md": {
+    "mtime": 1794015025.6780076,
+    "ast_hash": "7e03209a77d79e9d2b3480a1671ab2fb",
+    "semantic_hash": ""
+  },
+  "conductor/README.md": {
+    "mtime": 1795806117.4501276,
+    "ast_hash": "595594fe7e955b8c75dc35cace9f57f6",
+    "semantic_hash": ""
+  },
+  "docs/README.md": {
+    "mtime": 1795737462.9447165,
+    "ast_hash": "15f21501f8f1f0bc2ee9d8402a1e08b3",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_ENTORNO_DEV_WINDOWS.md": {
+    "mtime": 1791671334.9842212,
+    "ast_hash": "9b27f5db8c82e3d8cfd70e897abb3fd9",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_HOSTING_NUBE.md": {
+    "mtime": 1791382868.2504647,
+    "ast_hash": "d3c5361e471ced1e7c48251ee40a3338",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_INSTALACION_NUEVO_CLIENTE.md": {
+    "mtime": 1794427408.8968985,
+    "ast_hash": "bf03a6cb0523b90ec871e5814eb23f31",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_INSTALACION_WINDOWS.md": {
+    "mtime": 1794427120.587728,
+    "ast_hash": "08d0f5d98ec1ed7e30c7a23138ab3d3f",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_MIGRACION_DATOS_VIEJOS.md": {
+    "mtime": 1791926410.4289618,
+    "ast_hash": "83f6bd2be44d6dc5994d51a3190624e4",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_MIGRACION_LAPTOP_A_SERVIDOR.md": {
+    "mtime": 1790126188.8794613,
+    "ast_hash": "0acb0972df5ce1992ce9e41f50c53b77",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_NAVEGADORES_CERTIFICADOS.md": {
+    "mtime": 1791654770.8311696,
+    "ast_hash": "479f32b852f1e8759719188126c63778",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_PAQUETES_CLIENTE.md": {
+    "mtime": 1794328694.9470289,
+    "ast_hash": "f396ed3781ca9421f821fcd9886afda1",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_SUCURSAL_NUEVA.md": {
+    "mtime": 1790126224.3002853,
+    "ast_hash": "9db1227d545b3058e5c4d2276b793538",
+    "semantic_hash": ""
+  },
+  "docs/guides/GUIDE_TERMINALES_LOCAL.md": {
+    "mtime": 1792090979.5652497,
+    "ast_hash": "cd937ebc9f100329e12a5e89859151df",
+    "semantic_hash": ""
+  },
+  "docs/guides/README.md": {
+    "mtime": 1791926603.6086845,
+    "ast_hash": "93f774bf159549fe37f36d872ec2343b",
+    "semantic_hash": ""
+  },
+  "docs/guides/RUNBOOK_LICENCIAS.md": {
+    "mtime": 1793364192.89936,
+    "ast_hash": "e9a3ca5f8dfd5cde2dd3d591cab67fda",
+    "semantic_hash": ""
+  },
+  "docs/marketing/01-audiencias-y-rubros.md": {
+    "mtime": 1795105189.045442,
+    "ast_hash": "a8ff99d55f7353d8c5a2caff9a67de25",
+    "semantic_hash": ""
+  },
+  "docs/marketing/02-mensajes-y-claims.md": {
+    "mtime": 1795105548.96366,
+    "ast_hash": "b8775f016964fb6492e15aebb518fe56",
+    "semantic_hash": ""
+  },
+  "docs/marketing/03-angulos-de-campana.md": {
+    "mtime": 1795105278.901991,
+    "ast_hash": "ac3bf02dd4bcc6fc0d664ffaecfa4015",
+    "semantic_hash": ""
+  },
+  "docs/marketing/04-guiones-demo-y-pruebas.md": {
+    "mtime": 1795105306.2211583,
+    "ast_hash": "5364e84575332d3caf5cc5af198487c1",
+    "semantic_hash": ""
+  },
+  "docs/marketing/05-checklist-veracidad.md": {
+    "mtime": 1795105342.8023832,
+    "ast_hash": "d54d2006240842a7926ba731eceb5ee4",
+    "semantic_hash": ""
+  },
+  "docs/marketing/06-glosario-de-marca.md": {
+    "mtime": 1795105372.5595667,
+    "ast_hash": "35a8da027cba4c18d44d52145030b398",
+    "semantic_hash": ""
+  },
+  "docs/marketing/07-brief-y-ejemplo.md": {
+    "mtime": 1795105509.403414,
+    "ast_hash": "2cf85f84ef868363afa7e97425659788",
+    "semantic_hash": ""
+  },
+  "docs/marketing/README.md": {
+    "mtime": 1795105657.7623389,
+    "ast_hash": "322cd5e5aeefbb6dfd809b12dbb8278d",
+    "semantic_hash": ""
+  },
+  "docs/modules/00-mapa-del-sistema.md": {
+    "mtime": 1795105548.96866,
+    "ast_hash": "2f853ebacdbe447fed1dfce91a5259da",
+    "semantic_hash": ""
+  },
+  "docs/modules/01-operacion-comercial/MOD-01-ventas-pos.md": {
+    "mtime": 1795105544.609633,
+    "ast_hash": "b853d2545a06d06d92450f4aca62d978",
+    "semantic_hash": ""
+  },
+  "docs/modules/01-operacion-comercial/MOD-02-pedidos-de-mostrador.md": {
+    "mtime": 1795103490.2284946,
+    "ast_hash": "1c25d826564168599fbe4c5d71215af7",
+    "semantic_hash": ""
+  },
+  "docs/modules/01-operacion-comercial/MOD-03-presupuestos.md": {
+    "mtime": 1795103649.6144354,
+    "ast_hash": "7ede68dfec37f417b090ec19f20c538c",
+    "semantic_hash": ""
+  },
+  "docs/modules/01-operacion-comercial/MOD-04-credito-y-cuentas-por-cobrar.md": {
+    "mtime": 1795253757.7104452,
+    "ast_hash": "5b2cf8ca65708536cb24bedb4bae6633",
+    "semantic_hash": ""
+  },
+  "docs/modules/01-operacion-comercial/MOD-05-caja.md": {
+    "mtime": 1795105633.0801847,
+    "ast_hash": "fd43be250873e0ea3afb4a26cdc11095",
+    "semantic_hash": ""
+  },
+  "docs/modules/01-operacion-comercial/README.md": {
+    "mtime": 1795103840.1847348,
+    "ast_hash": "0cb4ae1473c07b6c8251ebd3d53a2b1a",
+    "semantic_hash": ""
+  },
+  "docs/modules/02-inventario-y-abastecimiento/MOD-06-inventario-y-stock.md": {
+    "mtime": 1795103980.5571427,
+    "ast_hash": "e3d039e068032b1e589c5b13664bc672",
+    "semantic_hash": ""
+  },
+  "docs/modules/02-inventario-y-abastecimiento/MOD-07-transferencias.md": {
+    "mtime": 1795104039.087349,
+    "ast_hash": "1fa433557e748dca28de598e392e45a7",
+    "semantic_hash": ""
+  },
+  "docs/modules/02-inventario-y-abastecimiento/MOD-08-reservas-y-agenda.md": {
+    "mtime": 1795104125.6546865,
+    "ast_hash": "60db84aad8400a0c1985996fc383d546",
+    "semantic_hash": ""
+  },
+  "docs/modules/02-inventario-y-abastecimiento/MOD-09-compras-y-requisiciones.md": {
+    "mtime": 1795104146.3407722,
+    "ast_hash": "e76cc10dafb86948400990eaeb1875e7",
+    "semantic_hash": ""
+  },
+  "docs/modules/02-inventario-y-abastecimiento/MOD-10-cuentas-por-pagar.md": {
+    "mtime": 1795104266.7033052,
+    "ast_hash": "41437e33ebb7e14a77fadd5fef33eba5",
+    "semantic_hash": ""
+  },
+  "docs/modules/02-inventario-y-abastecimiento/MOD-11-manufactura.md": {
+    "mtime": 1795104420.714057,
+    "ast_hash": "908b6aa0a3594a4288b407be6b4cf969",
+    "semantic_hash": ""
+  },
+  "docs/modules/02-inventario-y-abastecimiento/README.md": {
+    "mtime": 1795105743.734877,
+    "ast_hash": "227f7cf53b26075a8c7f53e337fb71bd",
+    "semantic_hash": ""
+  },
+  "docs/modules/03-catalogo-y-fiscal/MOD-12-productos-y-catalogo.md": {
+    "mtime": 1795104630.8961756,
+    "ast_hash": "563a4bf29260a5e7744fb2c53117b0d3",
+    "semantic_hash": ""
+  },
+  "docs/modules/03-catalogo-y-fiscal/MOD-13-precios-costos-e-impuestos.md": {
+    "mtime": 1795104730.3817327,
+    "ast_hash": "2641e445ee572f90c3f29530f71f42c3",
+    "semantic_hash": ""
+  },
+  "docs/modules/03-catalogo-y-fiscal/MOD-14-monedas-y-medios-de-pago.md": {
+    "mtime": 1795104752.6748595,
+    "ast_hash": "308d2ae1bfda2a243a8fb3202044da94",
+    "semantic_hash": ""
+  },
+  "docs/modules/03-catalogo-y-fiscal/MOD-15-facturacion-electronica-sifen.md": {
+    "mtime": 1795105674.597444,
+    "ast_hash": "d417eb841723a99a67d1983bd9e16867",
+    "semantic_hash": ""
+  },
+  "docs/modules/03-catalogo-y-fiscal/MOD-16-documentos-e-impresion.md": {
+    "mtime": 1795104873.653558,
+    "ast_hash": "a8c2006ac4c7681919368ac79ade4cb8",
+    "semantic_hash": ""
+  },
+  "docs/modules/03-catalogo-y-fiscal/MOD-17-unidades-conversiones-y-balanzas.md": {
+    "mtime": 1795104888.2766435,
+    "ast_hash": "133339008b0b38fbdb1a5bdf90af1f20",
+    "semantic_hash": ""
+  },
+  "docs/modules/03-catalogo-y-fiscal/README.md": {
+    "mtime": 1795104900.250235,
+    "ast_hash": "e29a62d1f389ebb31ab3a4e85ffe1e9c",
+    "semantic_hash": ""
+  },
+  "docs/modules/04-inteligencia-y-control/MOD-18-bi-y-notificaciones.md": {
+    "mtime": 1795104939.560945,
+    "ast_hash": "2c7bf4fff5217a67cf330afa2e03fc18",
+    "semantic_hash": ""
+  },
+  "docs/modules/04-inteligencia-y-control/MOD-19-reportes-financieros.md": {
+    "mtime": 1795104959.323062,
+    "ast_hash": "2668cfdfe0beaf9dcfaf0142fa83a4fb",
+    "semantic_hash": ""
+  },
+  "docs/modules/04-inteligencia-y-control/MOD-20-pronosticos.md": {
+    "mtime": 1795104975.9251604,
+    "ast_hash": "2ca945e907185f4409f0fb0c372e2b39",
+    "semantic_hash": ""
+  },
+  "docs/modules/04-inteligencia-y-control/MOD-21-auditoria.md": {
+    "mtime": 1795104992.7932606,
+    "ast_hash": "78c6b530f07d3d08e924bcb66e39c231",
+    "semantic_hash": ""
+  },
+  "docs/modules/04-inteligencia-y-control/MOD-22-usuarios-roles-y-sucursales.md": {
+    "mtime": 1795105015.5273962,
+    "ast_hash": "1c49248b24c95c21c22c3e44d22019a2",
+    "semantic_hash": ""
+  },
+  "docs/modules/04-inteligencia-y-control/README.md": {
+    "mtime": 1795105028.1004713,
+    "ast_hash": "f5190229a5a4fc6e427c5b6548c7105b",
+    "semantic_hash": ""
+  },
+  "docs/modules/05-plataforma/MOD-23-licenciamiento-y-ediciones.md": {
+    "mtime": 1795105576.3458307,
+    "ast_hash": "3eaffabfa0a512ea581ab78e276eb135",
+    "semantic_hash": ""
+  },
+  "docs/modules/05-plataforma/MOD-24-instalacion-respaldo-y-configuracion.md": {
+    "mtime": 1795105076.3277605,
+    "ast_hash": "afb5032f05f397c74e961c33656233ec",
+    "semantic_hash": ""
+  },
+  "docs/modules/05-plataforma/README.md": {
+    "mtime": 1795105089.206838,
+    "ast_hash": "df618633dbd515dcdbaa5b6f8f23107e",
+    "semantic_hash": ""
+  },
+  "docs/modules/99-madurez-y-roadmap.md": {
+    "mtime": 1795105562.9787474,
+    "ast_hash": "d5eec01b4a75fd63b095fef12be41f64",
+    "semantic_hash": ""
+  },
+  "docs/modules/README.md": {
+    "mtime": 1795105657.761339,
+    "ast_hash": "023b2ae0131c4da451e6575502406e69",
+    "semantic_hash": ""
+  },
+  "docs/requirements/REQ_BIPACK_LICENCIAMIENTO_BI.md": {
+    "mtime": 1796047950.764066,
+    "ast_hash": "b6240b87cd9898c1622e377b4ed2938a",
+    "semantic_hash": ""
+  },
+  "docs/requirements/REQ_DEPLOY_DISTRIBUCION_ONPREMISE.md": {
+    "mtime": 1793315216.8589103,
+    "ast_hash": "d0b08530dda6feb69a5036d15f95bddb",
+    "semantic_hash": ""
+  },
+  "docs/requirements/REQ_PRODUCTOS.md": {
+    "mtime": 1796651515.7635496,
+    "ast_hash": "76acd530b8e7059a694e2ca8e012c7b7",
+    "semantic_hash": ""
+  },
+  "docs/requirements/REQ_VENTAS.md": {
+    "mtime": 1796047915.124209,
+    "ast_hash": "44deba939745888b78cdd06e57ce4118",
+    "semantic_hash": ""
+  },
+  "docs/sales/GUIA_VENTAS.md": {
+    "mtime": 1795108418.208636,
+    "ast_hash": "cc642a126ba15ea4b8522c664590f3d2",
+    "semantic_hash": ""
+  },
+  "docs/sales/README.md": {
+    "mtime": 1791382815.8549197,
+    "ast_hash": "4e9caebf97febd06c5a6cb4645257aab",
+    "semantic_hash": ""
+  },
+  "docs/sales/assets/flyer_promocional.html": {
+    "mtime": 1795119656.4324787,
+    "ast_hash": "3d6b3d813b16328d248e264133d12e5e",
+    "semantic_hash": ""
+  },
+  "docs/sales/assets/flyer_promocional.pdf": {
+    "mtime": 1795119665.3615584,
+    "ast_hash": "57a25012e3cc52197c3679955147e1a7",
+    "semantic_hash": ""
+  },
+  "docs/sales/assets/flyer_promocional.png": {
+    "mtime": 1795119665.333376,
+    "ast_hash": "a6c7cd4d6b2ec347f592155bb05d7af5",
+    "semantic_hash": ""
+  }
+}
